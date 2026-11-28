@@ -66,6 +66,7 @@ V2PanenEstimasi v2PanenEstimasiFromTransfer(
     jumlahTanaman: transfer.activePlants,
     hariLagi: sisa < 0 ? 0 : sisa,
     transferId: transfer.id,
+    tableId: transfer.tableId,
     transferDate: DateTime.tryParse(transfer.transferDate),
     hss: transfer.hss ?? transfer.seedlingAgeDays,
     sowingLabel: _labelSemaian(transfer.sowingId),
@@ -217,6 +218,7 @@ class V2PanenConnectedTab extends ConsumerWidget {
       onCatatPanen: estimasi.isEmpty
           ? null
           : () => _catatPanen(context, ref, estimasi),
+      onTapEstimasi: (item) => _bukaEstimasi(context, ref, item),
       onTapPanen: (item) => _bukaDetail(context, ref, item),
     );
   }
@@ -229,6 +231,8 @@ class V2PanenConnectedTab extends ConsumerWidget {
     final hasil = await Navigator.of(context).push<V2PanenItem>(
       V2PanenFormPage.route(
         pilihan: pilihan,
+        // Satu batch (mis. dari ketukan baris Estimasi) langsung terpilih.
+        initialTanaman: pilihan.length == 1 ? pilihan.single : null,
         initialDate: jakartaToday(),
         onSubmit: (hasil) async {
           final transferId = hasil.transferId;
@@ -270,6 +274,28 @@ class V2PanenConnectedTab extends ConsumerWidget {
     _pesan(context, 'Panen dicatat.');
   }
 
+  /// Ketuk baris Estimasi.
+  ///
+  /// Baris siap panen membuka form "Catat panen" nyata dengan batch itu sudah
+  /// terpilih. Baris yang belum siap membuka Detail meja nyata tempat batch
+  /// ditanam — bukan `designMejaA2` contoh yang selalu menampilkan Meja A2.
+  Future<void> _bukaEstimasi(
+    BuildContext context,
+    WidgetRef ref,
+    V2PanenEstimasi item,
+  ) async {
+    if (item.siapPanen) {
+      await _catatPanen(context, ref, <V2PanenEstimasi>[item]);
+      return;
+    }
+    final tableId = item.tableId;
+    if (tableId == null) {
+      _pesan(context, 'Batch ini belum tersinkron ke server.');
+      return;
+    }
+    await bukaDetailMeja(Navigator.of(context), tableId);
+  }
+
   Future<void> _bukaDetail(
     BuildContext context,
     WidgetRef ref,
@@ -298,6 +324,28 @@ double v2TerjualDariBatch(HarvestRecord record, List<BatchPanen> batches) {
   if (batch == null) return 0;
   final terjual = _kg(record.saleable) - batch.stokTersedia;
   return terjual > 0 ? terjual : 0;
+}
+
+/// Berat terjual satu panen dari rincian penjualan yang sudah dimuat.
+///
+/// Sumber paling langsung: begitu penjualan tersimpan, `_merge` menambah
+/// barisnya ke `state.items`, jadi angka terjual/sisa di Detail panen ikut
+/// berubah tanpa menunggu stok batch dimuat ulang. Stok batch tetap dipakai
+/// sebagai cadangan bila daftar penjualan belum tersedia — ambil yang lebih
+/// besar supaya data yang basi tidak menurunkan angka.
+double v2TerjualDariPenjualan(
+  HarvestRecord record,
+  List<PenjualanItem> items,
+  List<BatchPanen> batches,
+) {
+  var dariPenjualan = 0.0;
+  for (final item in items) {
+    for (final detail in item.details) {
+      if (detail.idPanen == record.id) dariPenjualan += detail.jumlahKg;
+    }
+  }
+  final dariBatch = v2TerjualDariBatch(record, batches);
+  return dariPenjualan > dariBatch ? dariPenjualan : dariBatch;
 }
 
 /// Detail panen yang menyimpan koreksi berat ke backend.
@@ -382,18 +430,22 @@ class _V2PanenConnectedDetailPageState
     return hasil;
   }
 
-  /// Hitung ulang berat terjual dari stok batch penjualan yang sudah dimuat.
+  /// Hitung ulang berat terjual dari daftar penjualan (dan stok batch sebagai
+  /// cadangan).
   ///
   /// Endpoint panen tidak mengembalikan angka terjual, jadi sisa dihitung dari
-  /// `stokTersedia` batch (berat layak − terjual). Dengan begitu Detail panen
-  /// ikut berubah setelah penjualan tersimpan (BUG-43).
-  V2PanenItem _denganTerjual(V2PanenItem item) {
+  /// penjualan yang sudah dicatat. Dengan begitu Detail panen ikut berubah
+  /// setelah penjualan tersimpan (BUG-43).
+  V2PanenItem _denganTerjual(V2PanenItem item, PenjualanState penjualan) {
     final record = _record();
     if (record == null) return item;
-    final batches = ref.watch(
-      penjualanViewModelProvider.select((state) => state.batches),
+    return item.copyWith(
+      terjual: v2TerjualDariPenjualan(
+        record,
+        penjualan.items,
+        penjualan.batches,
+      ),
     );
-    return item.copyWith(terjual: v2TerjualDariBatch(record, batches));
   }
 
   /// Catat penjualan dari Detail panen lewat backend nyata (BUG-42): tanggal
@@ -404,7 +456,7 @@ class _V2PanenConnectedDetailPageState
       _pesan(context, 'Tidak punya akses mencatat penjualan.');
       return;
     }
-    final item = _denganTerjual(_item);
+    final item = _denganTerjual(_item, ref.read(penjualanViewModelProvider));
     final hasil = await Navigator.of(context).push<V2Penjualan>(
       V2PenjualanFormPage.route(
         panen: <V2PenjualanPanen>[
@@ -427,11 +479,12 @@ class _V2PanenConnectedDetailPageState
 
   @override
   Widget build(BuildContext context) {
-    // Jaga viewmodel panen tetap hidup selama halaman terbuka (autoDispose) dan
-    // bangun ulang saat daftar panen berubah.
+    // Bangun ulang saat daftar panen atau penjualan berubah supaya angka
+    // terjual/sisa mengikuti data terbaru.
     ref.watch(panenViewModelProvider.select((state) => state.records));
+    final penjualan = ref.watch(penjualanViewModelProvider);
     return V2PanenDetailPage(
-      item: _denganTerjual(_item),
+      item: _denganTerjual(_item, penjualan),
       onUbah: _simpan,
       onCatatPenjualan: _catatPenjualan,
     );

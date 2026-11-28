@@ -54,6 +54,7 @@ class V2PanenEstimasi {
     required this.jumlahTanaman,
     required this.hariLagi,
     this.transferId,
+    this.tableId,
     this.transferDate,
     this.hss,
     this.sowingLabel,
@@ -68,6 +69,10 @@ class V2PanenEstimasi {
 
   /// Batch backend yang dipanen; null untuk data contoh galeri.
   final String? transferId;
+
+  /// Meja backend tempat batch ini ditanam; null untuk data contoh galeri.
+  /// Dipakai membuka Detail meja nyata saat baris estimasi diketuk.
+  final String? tableId;
 
   /// Tanggal pindah batch; null untuk data contoh galeri (BUG-33/36).
   final DateTime? transferDate;

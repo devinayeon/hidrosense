@@ -379,3 +379,16 @@ yang dicatat dengan status apa adanya.
 |---|---|---|---|
 | MC-FIX-77a | Bawaan meja pindah = meja paling atas (lubang kosong terbanyak) | Semaian → buka semaian siap pindah → Pindahkan → lihat meja terpilih tanpa menyentuh daftar | `FIXED di kode, belum diuji ulang di HP` — yang terpilih adalah baris paling atas (lubang kosong terbanyak), bukan M-02 yang kebetulan pertama di data |
 | MC-FIX-77b | Loading pada "Tanaman di meja" | Meja → buka detail meja yang terisi dengan jaringan lambat, atau dari halaman sukses "Lihat meja" | `FIXED di kode, belum diuji ulang di HP` — kartu menampilkan kerangka baris tanaman, bukan "Belum ada tanaman di meja ini."; setelah data tiba, baris tanaman muncul |
+
+---
+
+> Sesi 15 (29 Nov 2026): perbaikan Panen, Tanaman rusak, dan Detail panen dari
+> uji manual client. Status **`FIXED di kode, belum diuji ulang di HP`**.
+> **Tidak** ada baris baru yang ditulis `PASS`.
+
+| Kode | Perbaikan | Langkah uji di HP | Status |
+|---|---|---|---|
+| MC-FIX-78a | Bawaan jumlah "Catat rusak" = 1 | Meja → Detail meja → salah satu tanaman → Tanaman rusak → Catat rusak; lihat isian "Jumlah tanaman" | `FIXED di kode, belum diuji ulang di HP` — isian mulai dari 1, bukan 2; "Ubah kerusakan" tetap memakai jumlah catatan lama |
+| MC-FIX-78b | Daftar Panen cepat saat pindah segmen | Tab Tanam → Panen → Semaian/Meja → Panen lagi (jaringan lambat, riwayat panjang) | `FIXED di kode, belum diuji ulang di HP` — daftar Panen tidak memuat ulang dari server tiap kembali; tarik-turun/tombol muat ulang tetap menyegarkan |
+| MC-FIX-78c | Ketuk baris Estimasi membuka batch yang benar | Tab Tanam → Panen → Estimasi → ketuk satu baris (belum siap dan siap panen) | `FIXED di kode, belum diuji ulang di HP` — baris belum siap membuka Detail meja batch itu (bukan Meja A2 contoh); baris siap membuka form "Catat panen" dengan batch itu terpilih |
+| MC-FIX-78d | Terjual/sisa detail panen ikut berubah | Detail panen → Catat penjualan → simpan; lihat kartu panen tanpa keluar halaman | `FIXED di kode, belum diuji ulang di HP` — "Terjual"/"Sisa" ikut berubah; tetap benar walau daftar panen sempat gagal dimuat (dihitung dari daftar penjualan) |

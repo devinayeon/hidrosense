@@ -937,3 +937,51 @@ proses selesai. Tombol navigasi murni (mis. "Lihat meja") hanya butuh loading. *
   `test/v2_pindah_stale_bug34_test.dart`, `test/v2_tambah_tanaman_bug35_test.dart`,
   `test/v2_panen_jual_bug42_43_test.dart`, `test/v2_penjualan_d39_test.dart`.
 
+## Sesi 15 (29 Nov 2026) — Panen, Tanaman rusak, dan Detail panen
+
+Permintaan client dari uji manual di HP. **FE saja**, backend tidak disentuh.
+
+## BUG-74 [S2] Jumlah bawaan "Catat rusak" selalu 2
+- Area/PB: 06 Meja — Detail tanaman → Tanaman rusak → Catat rusak (6.25).
+- Ekspektasi: form kerusakan baru mulai dari jumlah 1.
+- Aktual (sebelum): `_V2CatatRusakPageState._jumlah` memakai
+  `widget.kerusakan?.jumlah ?? 2`, jadi kerusakan baru selalu terisi 2.
+- Status: **FIXED di kode** — bawaan `?? 1`; "Ubah kerusakan" tetap memakai
+  `kerusakan.jumlah`.
+- Regression test: `test/v2_rusak_default_jumlah_test.dart`.
+
+## BUG-75 [S2] Daftar Panen memuat ulang tiap kembali ke segmen
+- Area/PB: 07 Panen — tab Tanam → Panen.
+- Ekspektasi: kembali ke segmen Panen tidak memuat ulang dari server.
+- Aktual (sebelum): `panenViewModelProvider` `autoDispose`; segmen tab Tanam
+  diganti langsung (tanpa `IndexedStack`), jadi viewmodel dibuang dan riwayat
+  panen + daftar pemindahan dimuat ulang setiap kembali ke Panen.
+- Status: **FIXED di kode** — provider menetap seperti `connectedTableProvider`;
+  izin dibaca aman dari sesi, muat otomatis + timer hanya saat boleh baca.
+- Regression test: `test/v2_panen_provider_keepalive_test.dart`.
+
+## BUG-76 [S2] Ketuk baris Estimasi membuka Meja A2 contoh, bukan batch
+- Area/PB: 07 Panen — tab Tanam → Panen → Estimasi.
+- Ekspektasi: baris membuka batch/meja yang diketuk.
+- Aktual (sebelum): `_bukaEstimasi` selalu membuka `V2MejaDetailPage` contoh
+  (`designMejaA2`/`designMejaA3`) atau pratinjau form tanpa `onSubmit`.
+- Status: **FIXED di kode** — `V2PanenTabView.onTapEstimasi`; alur nyata:
+  baris belum siap → `bukaDetailMeja(tableId)`; baris siap → form "Catat panen"
+  nyata dengan `initialTanaman`. Galeri (callback null) tetap memakai data
+  contoh.
+- Regression test: `test/v2_panen_estimasi_navigation_test.dart`,
+  `test/v2_panen_estimasi_connected_test.dart`.
+
+## BUG-77 [S2] Terjual/sisa detail panen hilang saat stok batch belum termuat
+- Area/PB: 07 Panen — Detail panen → Catat penjualan.
+- Ekspektasi: angka terjual/sisa mengikuti penjualan yang sudah dicatat.
+- Aktual (sebelum): `v2TerjualDariBatch` hanya memakai `berat layak − stok
+  batch`; bila daftar panen gagal dimuat sesaat, `batches` kosong → terjual 0.
+- Status: **FIXED di kode** — `v2TerjualDariPenjualan` menghitung dari rincian
+  penjualan (`state.items`) dengan stok batch sebagai cadangan; detail menonton
+  `penjualanViewModelProvider` penuh. (BUG-43 sebelumnya sudah menangani jalur
+  normal; ini penguatannya.)
+- Regression test: `test/v2_panen_jual_refresh_test.dart`,
+  `test/v2_panen_jual_bug42_43_test.dart`.
+
+
