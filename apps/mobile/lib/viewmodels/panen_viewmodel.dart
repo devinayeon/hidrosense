@@ -518,12 +518,18 @@ class PanenViewModel extends StateNotifier<PanenState> {
   }
 }
 
+/// Viewmodel panen yang bertahan selama sesi aplikasi.
+///
+/// Dulu provider ini `autoDispose`, sehingga berpindah segmen Tanam (Panen →
+/// Semaian/Meja → Panen) membuang viewmodel dan memuat ulang seluruh riwayat
+/// panen + daftar pemindahan dari server. Petani melihat daftar Panen lebih
+/// lambat daripada Semaian/Meja. Sekarang ia bertahan seperti
+/// `connectedTableProvider`; penyegaran manual tetap tersedia lewat
+/// tarik-turun/tombol muat ulang.
 final panenViewModelProvider =
-    StateNotifierProvider.autoDispose<PanenViewModel, PanenState>((ref) {
+    StateNotifierProvider<PanenViewModel, PanenState>((ref) {
       final user = ref.watch(sessionProvider.select((s) => s.user));
-      if (user == null || !user.permissions.contains('panen:read')) {
-        throw StateError('Akses panen diperlukan.');
-      }
+      final canRead = user?.permissions.contains('panen:read') ?? false;
       final clock = ref.watch(growthClockProvider);
       final vm = PanenViewModel(
         ref.watch(harvestRepositoryProvider),
@@ -539,13 +545,16 @@ final panenViewModelProvider =
           }
           if (failure != null) throw failure;
         },
-        canWrite: user.permissions.contains('panen:write'),
-        canReadBatches: user.permissions.contains('budidaya:read'),
-        userId: user.id,
+        canWrite: user?.permissions.contains('panen:write') ?? false,
+        canReadBatches: user?.permissions.contains('budidaya:read') ?? false,
+        userId: user?.id ?? '',
         commands: ref.watch(harvestCommandsProvider),
         queueSink: V2HarvestQueueSink(ref.watch(v2SyncQueueProvider.notifier)),
         clock: clock,
+        autoLoad: canRead,
       );
+      if (!canRead) return vm;
+
       Timer? timer;
       void schedule() {
         timer?.cancel();

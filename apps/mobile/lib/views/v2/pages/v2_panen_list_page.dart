@@ -61,6 +61,7 @@ class V2PanenTabView extends StatefulWidget {
     this.offline = false,
     this.onSegmentChanged,
     this.onCatatPanen,
+    this.onTapEstimasi,
     this.onTapPanen,
     this.onLihatSemaian,
     this.onRetry,
@@ -94,6 +95,11 @@ class V2PanenTabView extends StatefulWidget {
 
   final ValueChanged<int>? onSegmentChanged;
   final VoidCallback? onCatatPanen;
+
+  /// Ketuk baris Estimasi pada alur nyata. Null berarti galeri: baris memakai
+  /// data contoh (`designMejaA2`/`designMejaA3`) seperti frame desain.
+  final ValueChanged<V2PanenEstimasi>? onTapEstimasi;
+
   final ValueChanged<V2PanenItem>? onTapPanen;
 
   /// Tombol "Lihat semaian" saat belum ada tanaman (frame 7.5).
@@ -395,6 +401,11 @@ class _V2PanenTabViewState extends State<V2PanenTabView> {
   }
 
   void _bukaEstimasi(V2PanenEstimasi estimasi) {
+    final handler = widget.onTapEstimasi;
+    if (handler != null) {
+      handler(estimasi);
+      return;
+    }
     if (estimasi.siapPanen) {
       Navigator.of(context).push<V2PanenItem>(
         V2PanenFormPage.route(

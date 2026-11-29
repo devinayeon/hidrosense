@@ -32,6 +32,7 @@ class V2PanenFormPage extends StatefulWidget {
     this.previewBuang = false,
     this.openTanamanOnStart = false,
     this.pilihan,
+    this.initialTanaman,
     this.initialDate,
     this.onSubmit,
   });
@@ -47,6 +48,7 @@ class V2PanenFormPage extends StatefulWidget {
       previewBuang = false,
       openTanamanOnStart = false,
       pilihan = null,
+      initialTanaman = null,
       initialDate = null,
       onSubmit = null;
 
@@ -61,6 +63,7 @@ class V2PanenFormPage extends StatefulWidget {
       previewBuang = false,
       openTanamanOnStart = true,
       pilihan = null,
+      initialTanaman = null,
       initialDate = null,
       onSubmit = null;
 
@@ -76,6 +79,7 @@ class V2PanenFormPage extends StatefulWidget {
       previewBuang = false,
       openTanamanOnStart = false,
       pilihan = null,
+      initialTanaman = null,
       initialDate = null,
       onSubmit = null;
 
@@ -91,6 +95,7 @@ class V2PanenFormPage extends StatefulWidget {
       previewBuang = false,
       openTanamanOnStart = false,
       pilihan = null,
+      initialTanaman = null,
       initialDate = null,
       onSubmit = null;
 
@@ -105,6 +110,7 @@ class V2PanenFormPage extends StatefulWidget {
       previewBuang = false,
       openTanamanOnStart = false,
       pilihan = null,
+      initialTanaman = null,
       initialDate = null,
       onSubmit = null;
 
@@ -119,6 +125,7 @@ class V2PanenFormPage extends StatefulWidget {
       previewBuang = true,
       openTanamanOnStart = false,
       pilihan = null,
+      initialTanaman = null,
       initialDate = null,
       onSubmit = null;
 
@@ -138,6 +145,10 @@ class V2PanenFormPage extends StatefulWidget {
   /// Tanaman yang bisa dipanen; null berarti data contoh galeri.
   final List<V2PanenEstimasi>? pilihan;
 
+  /// Batch yang langsung terpilih saat form dibuka (mis. dari ketukan baris
+  /// Estimasi). Null berarti belum ada tanaman terpilih.
+  final V2PanenEstimasi? initialTanaman;
+
   /// Tanggal panen awal; null berarti tanggal acuan galeri.
   final DateTime? initialDate;
 
@@ -151,6 +162,7 @@ class V2PanenFormPage extends StatefulWidget {
     String? varietas,
     int? jumlahTanaman,
     List<V2PanenEstimasi>? pilihan,
+    V2PanenEstimasi? initialTanaman,
     DateTime? initialDate,
     Future<void> Function(V2PanenItem hasil)? onSubmit,
   }) {
@@ -160,6 +172,7 @@ class V2PanenFormPage extends StatefulWidget {
         varietas: varietas,
         jumlahTanaman: jumlahTanaman,
         pilihan: pilihan,
+        initialTanaman: initialTanaman,
         initialDate: initialDate,
         onSubmit: onSubmit,
       ),
@@ -175,15 +188,19 @@ class _V2PanenFormPageState extends State<V2PanenFormPage> {
   List<V2PanenEstimasi> get _pilihan => widget.pilihan?.isNotEmpty == true
       ? widget.pilihan!
       : designPilihanTanamanPanen;
-  late V2PanenEstimasi? _tanaman = widget.meja == null
-      ? null
-      : V2PanenEstimasi(
-          meja: widget.meja!,
-          varietas: widget.varietas ?? 'Romaine',
-          jumlahTanaman: widget.jumlahTanaman ?? 240,
-          hariLagi: 0,
-        );
-  late int _jumlah = widget.previewExceeds ? 300 : (widget.jumlahTanaman ?? 0);
+  late V2PanenEstimasi? _tanaman =
+      widget.initialTanaman ??
+      (widget.meja == null
+          ? null
+          : V2PanenEstimasi(
+              meja: widget.meja!,
+              varietas: widget.varietas ?? 'Romaine',
+              jumlahTanaman: widget.jumlahTanaman ?? 240,
+              hariLagi: 0,
+            ));
+  late int _jumlah = widget.previewExceeds
+      ? 300
+      : (widget.jumlahTanaman ?? _tanaman?.jumlahTanaman ?? 0);
 
   late final TextEditingController _beratTotal = TextEditingController(
     text: widget.previewValidation
@@ -321,8 +338,7 @@ class _V2PanenFormPageState extends State<V2PanenFormPage> {
       final done = await showV2ActionDialog(
         context,
         title: 'Catat panen?',
-        body:
-            '${hasil.jumlahTanaman} tanaman dari ${hasil.meja} akan dicatat.',
+        body: '${hasil.jumlahTanaman} tanaman dari ${hasil.meja} akan dicatat.',
         primaryLabel: 'Catat',
         onConfirm: () => submit(hasil),
       );

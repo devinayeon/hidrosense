@@ -145,17 +145,17 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('2 tanaman, penyakit'), findsOneWidget);
+    expect(find.text('1 tanaman, penyakit'), findsOneWidget);
 
     // Keluar ke Detail tanaman, lalu buka daftar rusak lagi.
     await tester.tap(find.byTooltip('Kembali'));
     await tester.pumpAndSettle();
-    expect(find.text('2 tanaman. Lihat daftar'), findsOneWidget);
+    expect(find.text('1 tanaman. Lihat daftar'), findsOneWidget);
 
     await tester.tap(find.text('Tanaman rusak'));
     await tester.pumpAndSettle();
 
     // Di kode lama baris ini hilang sampai pengguna keluar ke daftar meja.
-    expect(find.text('2 tanaman, penyakit'), findsOneWidget);
+    expect(find.text('1 tanaman, penyakit'), findsOneWidget);
   });
 }

@@ -470,7 +470,7 @@ class _V2CatatRusakPageState extends State<V2CatatRusakPage> {
       : widget.kerusakan?.tanggal ?? jakartaToday(widget.clock());
   late int _jumlah = widget.previewValidation
       ? 45
-      : widget.kerusakan?.jumlah ?? 2;
+      : widget.kerusakan?.jumlah ?? 1;
   late String? _jenisDipilih = widget.previewValidation
       ? null
       : widget.kerusakan?.jenis ?? 'Penyakit';
