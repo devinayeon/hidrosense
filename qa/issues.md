@@ -13,12 +13,12 @@ perubahan itu tidak mengubah perilaku produk.
 | Severity | Ditemukan | Diperbaiki | Terbuka / review |
 |---|---|---|---|
 | S1 Critical | 0 | 0 | 0 |
-| S2 Major | 16 | 14 | 2 |
+| S2 Major | 24 | 22 | 2 |
 | S3 Minor | 41 | 38 | 3 |
 | S4 Cosmetic | 3 | 3 | 0 |
-| **Total** | **60** | **55** | **5** |
+| **Total** | **68** | **63** | **5** |
 
-Rincian: **FIXED** = BUG-01,02,03,06,07,08,09,10,11,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,57,58,59,68 (55).
+Rincian: **FIXED** = BUG-01,02,03,06,07,08,09,10,11,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,57,58,59,68,74,75,76,77,78,79,80,81 (63).
 **NEEDS-HUMAN-REVIEW** = BUG-04 (S2, dependensi), BUG-05 (S3, token plaintext),
 BUG-12/13 (S3, harness ML & doc API usang), BUG-56 (S2, password server min 12 — butuh backend).
 Catatan: BUG-31 tetap dihitung FIXED walau sempat dibuka ulang (OPEN) di sesi 4, karena
@@ -983,5 +983,52 @@ Permintaan client dari uji manual di HP. **FE saja**, backend tidak disentuh.
   normal; ini penguatannya.)
 - Regression test: `test/v2_panen_jual_refresh_test.dart`,
   `test/v2_panen_jual_bug42_43_test.dart`.
+
+
+## Sesi 16 (29 Nov 2026) — Panen loading, baris Estimasi, cache Perawatan, sheet pilih
+
+Permintaan client dari uji manual di HP. **FE saja**, backend tidak disentuh.
+Rincian: `qa/perbaikan-panen-rawat-stok.md`.
+
+## BUG-78 [S2] Tab Tanam → Panen menampilkan loading lebih dulu
+- Area/PB: 07 Panen — tab Tanam → Panen.
+- Ekspektasi: segmen Panen langsung tampil seperti Meja/Semaian.
+- Aktual (sebelum): `panenViewModelProvider` sudah menetap (sesi 15) tetapi belum
+  dibaca sebelum segmen Panen dibuka, jadi pembacaan pertama memicu `autoLoad`
+  → keadaan memuat.
+- Status: **FIXED di kode** — `v2PanenWarmupProvider` baru dikawasi Beranda
+  (`v2_beranda_connected_page.dart`), memuat viewmodel panen selagi Beranda hidup.
+- Regression test: `test/v2_panen_warmup_beranda_test.dart`.
+
+## BUG-79 [S2] Baris Estimasi menampilkan meja sebagai identitas, bukan tanaman
+- Area/PB: 07 Panen — tab Tanam → Panen → Estimasi.
+- Ekspektasi: identitas baris adalah **tanaman**; meja jadi subjudul.
+- Aktual (sebelum): `_isiEstimasi()` memakai `title: item.meja`,
+  `subtitle: item.labelTanaman` (mengikuti frame 7.1).
+- Status: **FIXED di kode** — `title: item.labelTanaman`, `subtitle: item.meja`
+  (menyimpang dari frame 7.1 sesuai konfirmasi client 29 Nov 2026).
+- Regression test: `test/v2_panen_estimasi_connected_test.dart`.
+
+## BUG-80 [S2] Menu Perawatan memuat ulang tiap kembali dari menu lain
+- Area/PB: 08 Perawatan — tab Rawat.
+- Ekspektasi: kembali ke Perawatan memakai data yang sudah dimuat.
+- Aktual (sebelum): `damageProvider` (`StateNotifierProvider.autoDispose.family`)
+  dan `pestScansProvider` (`FutureProvider.autoDispose`) dibuang saat pendengar
+  terakhir hilang, jadi kembali ke tab Rawat memuat ulang dari server.
+- Status: **FIXED di kode** — keduanya dibuat menetap seperti
+  `connectedTableProvider`/`panenViewModelProvider`; tarik-turun/`refresh()`,
+  `onResume`, timer tengah malam, dan `invalidate` tetap berjalan.
+- Regression test: `test/v2_rawat_cache_test.dart`.
+
+## BUG-81 [S2] Sheet "Pilih obat" tidak bisa digulir dan tombol tidak terlihat
+- Area/PB: 04 Stok — Tambah barang → jenis Obat → Pilih obat (4.12).
+- Ekspektasi: daftar obat dapat digulir dan tombol "Pilih" selalu terlihat.
+- Aktual (sebelum): isi sheet memakai `Column` tanpa batas tinggi; daftar obat
+  katalog yang panjang meluber dan tombol aksi terdorong keluar layar.
+- Status: **FIXED di kode** — `V2PilihSheet` baru (tinggi 60% layar + daftar
+  digulir + tombol aksi selalu terlihat), dipakai sheet obat, jenis barang, bahan
+  (semaian), dan panen (penjualan).
+- Regression test: `test/v2_pilih_sheet_scroll_test.dart`.
+
 
 

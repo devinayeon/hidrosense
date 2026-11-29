@@ -6,6 +6,7 @@ import '../models/weather_model.dart';
 import 'connected_inventory_viewmodel.dart';
 import 'connected_nursery_viewmodel.dart';
 import 'connected_table_viewmodel.dart';
+import 'panen_viewmodel.dart';
 import 'session_viewmodel.dart';
 import 'weather_viewmodel.dart';
 
@@ -140,6 +141,18 @@ final v2BerandaDataProvider = Provider.autoDispose<V2BerandaData>((ref) {
     weatherTitle: _weatherTitle(weather.data),
     weatherSubtitle: _weatherSubtitle(weather.data),
   );
+});
+
+/// Menghangatkan viewmodel panen selagi Beranda hidup.
+///
+/// Segmen Panen di tab Tanam memakai `panenViewModelProvider` yang sama, jadi
+/// daftar estimasi dan riwayat sudah dimuat saat pertama dibuka, tanpa keadaan
+/// memuat seperti Meja/Semaian. Provider ini tidak pernah berganti nilai, jadi
+/// Beranda tidak dibangun ulang saat status panen berubah.
+final v2PanenWarmupProvider = Provider.autoDispose<void>((ref) {
+  final user = ref.watch(sessionProvider.select((state) => state.user));
+  final canRead = user?.permissions.contains('panen:read') ?? false;
+  if (canRead) ref.watch(panenViewModelProvider);
 });
 
 String _readySubtitle(List<SowingRecord> ready) {

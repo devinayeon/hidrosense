@@ -165,25 +165,19 @@ class _V2InventarisTabViewState extends State<V2InventarisTabView> {
     final result = await showV2BottomSheet<(V2JenisBarang?,)>(
       context,
       child: StatefulBuilder(
-        builder: (context, setSheet) => V2BottomSheet(
+        builder: (context, setSheet) => V2PilihSheet(
           title: 'Jenis barang',
           actions: V2Button(
             label: 'Terapkan',
             onPressed: () => Navigator.of(context).pop((draft,)),
           ),
-          child: Column(
-            children: [
-              for (var index = 0; index < pilihanJenis.length; index++) ...[
-                if (index > 0) const SizedBox(height: V2Space.lg),
-                V2OptionRow(
-                  label: pilihanJenis[index].$1,
-                  state: draft == pilihanJenis[index].$2
-                      ? V2OptionState.selected
-                      : V2OptionState.normal,
-                  onTap: () => setSheet(() => draft = pilihanJenis[index].$2),
-                ),
-              ],
-            ],
+          itemCount: pilihanJenis.length,
+          itemBuilder: (_, index) => V2OptionRow(
+            label: pilihanJenis[index].$1,
+            state: draft == pilihanJenis[index].$2
+                ? V2OptionState.selected
+                : V2OptionState.normal,
+            onTap: () => setSheet(() => draft = pilihanJenis[index].$2),
           ),
         ),
       ),

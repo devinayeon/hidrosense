@@ -151,6 +151,8 @@ class _V2BerandaConnectedPageState
   @override
   Widget build(BuildContext context) {
     final data = ref.watch(v2BerandaDataProvider);
+    // Muat viewmodel panen lebih awal supaya segmen Panen langsung tampil.
+    ref.watch(v2PanenWarmupProvider);
     final profile = ref.watch(
       profileViewModelProvider.select((state) => state.profile),
     );

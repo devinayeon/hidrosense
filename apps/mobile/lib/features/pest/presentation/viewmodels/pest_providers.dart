@@ -64,7 +64,11 @@ class ScanEntry {
 /// Status rekomendasi hidup di resource lain (`rekomendasi-obat`), jadi dua daftar
 /// digabung lewat `scanId`. Satu foto bisa punya beberapa rekomendasi (satu per hama);
 /// status yang ditampilkan adalah rekomendasi pertama.
-final pestScansProvider = FutureProvider.autoDispose<List<ScanEntry>>((ref) async {
+///
+/// Provider menetap selama sesi: berpindah menu lalu kembali ke tab Rawat tidak
+/// memuat ulang daftar pindaian. Daftar tetap disegarkan lewat `ref.invalidate`
+/// setelah halaman pindai/riwayat rotasi ditutup.
+final pestScansProvider = FutureProvider<List<ScanEntry>>((ref) async {
   final repo = ref.watch(pestRepositoryProvider);
   final scans = await repo.listScans(limit: 20);
   if (scans.items.isEmpty) return const <ScanEntry>[];

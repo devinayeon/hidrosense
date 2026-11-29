@@ -207,25 +207,19 @@ class _V2SemaianFormPageState extends State<V2SemaianFormPage> {
     final result = await showV2BottomSheet<V2SemaianBahan>(
       context,
       child: StatefulBuilder(
-        builder: (sheetContext, setSheet) => V2BottomSheet(
+        builder: (sheetContext, setSheet) => V2PilihSheet(
           title: 'Pilih bahan',
           actions: V2Button(
             label: 'Pilih',
             onPressed: () => Navigator.of(sheetContext).pop(draft),
           ),
-          child: Column(
-            children: [
-              for (var index = 0; index < pilihan.length; index++) ...[
-                if (index > 0) const SizedBox(height: V2Space.lg),
-                V2OptionRow(
-                  label: pilihan[index].nama,
-                  state: draft.nama == pilihan[index].nama
-                      ? V2OptionState.selected
-                      : V2OptionState.normal,
-                  onTap: () => setSheet(() => draft = pilihan[index]),
-                ),
-              ],
-            ],
+          itemCount: pilihan.length,
+          itemBuilder: (_, index) => V2OptionRow(
+            label: pilihan[index].nama,
+            state: draft.nama == pilihan[index].nama
+                ? V2OptionState.selected
+                : V2OptionState.normal,
+            onTap: () => setSheet(() => draft = pilihan[index]),
           ),
         ),
       ),
