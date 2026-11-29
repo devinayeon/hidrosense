@@ -1,4 +1,15 @@
 import { ApiError } from '../../common/errors.js';
+import {
+  distanceKm,
+  matchAll,
+  matchProvince,
+  matchRegency,
+  matchRegion,
+  normalize,
+  type Region,
+} from './match.js';
+
+export type { Region };
 
 /** Hanya `fetch` yang bisa diganti; pengujian menyuntikkan jawaban palsu supaya tidak memanggil internet. */
 export interface WeatherDeps { fetch?: typeof fetch }
@@ -14,85 +25,36 @@ const GEOCODE_TTL_MS = 24 * 60 * 60 * 1000;
 const FORECAST_TTL_MS = 10 * 60 * 1000;
 /** Prakiraan lama masih berguna daripada layar kosong saat BMKG gangguan, tetapi tidak selamanya. */
 const FORECAST_STALE_MS = 6 * 60 * 60 * 1000;
-/** Nama desa sering kembar di satu kabupaten; paling banyak sekian kandidat dibandingkan jaraknya. */
 const MAX_CANDIDATES = 6;
 const SCAN_CONCURRENCY = 6;
+const MAX_CACHE_ENTRIES = 500;
 
 export type RegionLevel = 'province' | 'regency' | 'district' | 'village';
-export interface Region { id: string; name: string; adm4?: string }
 
 /** Panjang kode induk: provinsi `35`, kabupaten `35.09`, kecamatan `35.09.12`. */
 export const parentLength: Record<Exclude<RegionLevel, 'province'>, number> = { regency: 2, district: 5, village: 8 };
 
-const noise = new Set(['kabupaten', 'kab', 'kota', 'administrasi', 'adm', 'kecamatan', 'kec', 'desa', 'kelurahan', 'kel', 'provinsi', 'prov']);
-function normalize(name: string): string {
-  return name.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter((word) => word && !noise.has(word)).join(' ');
-}
-
-const usable = (candidates: unknown[]) => candidates.filter((value): value is string => typeof value === 'string')
-  .map(normalize).filter((value) => value.length >= 3);
-
-/** Cocok persis dulu, lalu saling memuat; kandidat kosong atau terlalu pendek tidak dipakai. */
-function match(regions: Region[], candidates: unknown[]): Region | undefined {
-  const wanted = usable(candidates);
-  for (const want of wanted) {
-    const exact = regions.find((region) => normalize(region.name) === want);
-    if (exact) return exact;
-  }
-  for (const want of wanted) {
-    const loose = regions.find((region) => {
-      const name = normalize(region.name);
-      return name.length >= 4 && (name.includes(want) || want.includes(name));
-    });
-    if (loose) return loose;
-  }
-  return undefined;
-}
-
-/** Jarak sunting dua nama; cukup kecil untuk nama desa. */
-function editDistance(a: string, b: string): number {
-  let previous = Array.from({ length: b.length + 1 }, (_, index) => index);
-  for (let i = 1; i <= a.length; i++) {
-    const row = [i];
-    for (let j = 1; j <= b.length; j++) {
-      row[j] = Math.min(previous[j] + 1, row[j - 1] + 1, previous[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
-    }
-    previous = row;
-  }
-  return previous[b.length];
-}
-
-/**
- * Ejaan OpenStreetMap dan daftar Kemendagri sering berbeda satu-dua huruf ("Sumberrejo" dan "Sumberejo").
- * Nama pendek tidak dilonggarkan supaya "Kota" dan "Kuta" tidak tertukar.
- */
-function nearlyEqual(a: string, b: string): boolean {
-  if (Math.min(a.length, b.length) < 6) return false;
-  return editDistance(a, b) <= (Math.max(a.length, b.length) >= 11 ? 2 : 1);
-}
-
-/** Semua yang cocok dengan kandidat pertama (urutan prioritas) yang punya kecocokan; `near` melonggarkan ejaan. */
-function matchAll(regions: Region[], candidates: unknown[], near = false): Region[] {
-  for (const want of usable(candidates)) {
-    const found = regions.filter((region) => near ? nearlyEqual(normalize(region.name), want) : normalize(region.name) === want);
-    if (found.length) return found;
-  }
-  return [];
-}
-
 const upstreamDown = () => new ApiError(502, 'WEATHER_UPSTREAM_UNAVAILABLE', 'Layanan data wilayah atau cuaca sedang tidak tersedia.');
 
-const toRadians = (degrees: number) => degrees * Math.PI / 180;
-function distanceKm(aLat: number, aLon: number, bLat: number, bLon: number) {
-  const dLat = toRadians(bLat - aLat);
-  const dLon = toRadians(bLon - aLon);
-  const h = Math.sin(dLat / 2) ** 2 + Math.cos(toRadians(aLat)) * Math.cos(toRadians(bLat)) * Math.sin(dLon / 2) ** 2;
-  return 6371 * 2 * Math.asin(Math.sqrt(h));
+function parseCoord(value: unknown): number {
+  if (typeof value === 'number') return value;
+  if (typeof value === 'string' && value.trim() !== '') return Number(value);
+  return Number.NaN;
 }
 
 export function createWeatherService(clock: () => number, deps: WeatherDeps = {}) {
   const doFetch = deps.fetch ?? fetch;
   const cache = new Map<string, { at: number; value: unknown }>();
+
+  function setCache(key: string, at: number, value: unknown) {
+    if (cache.has(key)) {
+      cache.delete(key);
+    } else if (cache.size >= MAX_CACHE_ENTRIES) {
+      const oldest = cache.keys().next().value;
+      if (oldest !== undefined) cache.delete(oldest);
+    }
+    cache.set(key, { at, value });
+  }
 
   async function getJson(url: string, headers: Record<string, string> = {}): Promise<unknown> {
     let response: Response;
@@ -103,12 +65,17 @@ export function createWeatherService(clock: () => number, deps: WeatherDeps = {}
     try { return await response.json(); } catch { throw upstreamDown(); }
   }
 
-  async function cached<T>(key: string, ttl: number, load: () => Promise<T>): Promise<T> {
+  async function cached<T>(key: string, ttl: number, load: () => Promise<T>, allowStale = false): Promise<T> {
     const hit = cache.get(key);
     if (hit && clock() - hit.at < ttl) return hit.value as T;
-    const value = await load();
-    cache.set(key, { at: clock(), value });
-    return value;
+    try {
+      const value = await load();
+      setCache(key, clock(), value);
+      return value;
+    } catch (error) {
+      if (allowStale && hit) return hit.value as T;
+      throw error;
+    }
   }
 
   async function regions(level: RegionLevel, parent?: string): Promise<Region[]> {
@@ -120,10 +87,13 @@ export function createWeatherService(clock: () => number, deps: WeatherDeps = {}
       const rows: Region[] = [];
       for (const row of body.data) {
         if (!row || typeof row.code !== 'string' || typeof row.name !== 'string') throw upstreamDown();
-        rows.push(level === 'village' ? { id: row.code, name: row.name, adm4: row.code } : { id: row.code, name: row.name });
+        const id = row.code.trim();
+        const name = row.name.trim();
+        if (!id || !name) throw upstreamDown();
+        rows.push(level === 'village' ? { id, name, adm4: id } : { id, name });
       }
       return rows.sort((a, b) => a.name.localeCompare(b.name, 'id'));
-    });
+    }, true);
   }
 
   /** Prakiraan BMKG satu desa. Disimpan 10 menit; saat BMKG gangguan, yang terakhir (maks. 6 jam) disajikan dengan tanda `stale`. */
@@ -136,9 +106,11 @@ export function createWeatherService(clock: () => number, deps: WeatherDeps = {}
     }
     try {
       const body = await getJson(`${BMKG}?adm4=${encodeURIComponent(adm4)}`) as { lokasi?: { adm4?: unknown }; data?: unknown };
-      // Jawaban untuk desa lain dari yang diminta berarti kode salah atau data tertukar: jangan disimpan.
-      if (!body || typeof body !== 'object' || body.lokasi?.adm4 !== adm4 || !Array.isArray(body.data)) throw upstreamDown();
-      cache.set(key, { at: now, value: body });
+      // Jawaban untuk desa lain atau data kosong tidak boleh disimpan.
+      if (!body || typeof body !== 'object' || body.lokasi?.adm4 !== adm4 || !Array.isArray(body.data) || body.data.length === 0) {
+        throw upstreamDown();
+      }
+      setCache(key, now, body);
       return { body, stale: false, fetchedAt: now };
     } catch (error) {
       if (hit && now - hit.at < FORECAST_STALE_MS) return { body: hit.value, stale: true, fetchedAt: hit.at };
@@ -146,19 +118,20 @@ export function createWeatherService(clock: () => number, deps: WeatherDeps = {}
     }
   }
 
-  /** Koordinat desa menurut BMKG; null bila BMKG tidak menjawab atau tidak memberi koordinat. */
+  /** Koordinat desa menurut BMKG; null bila BMKG tidak menjawab atau koordinat kosong. */
   async function villagePoint(adm4: string): Promise<{ lat: number; lon: number } | null> {
     try {
       const { body } = await forecast(adm4);
       const lokasi = (body as { lokasi?: { lat?: unknown; lon?: unknown } }).lokasi;
-      const lat = Number(lokasi?.lat);
-      const lon = Number(lokasi?.lon);
+      const lat = parseCoord(lokasi?.lat);
+      const lon = parseCoord(lokasi?.lon);
       return Number.isFinite(lat) && Number.isFinite(lon) ? { lat, lon } : null;
     } catch { return null; }
   }
 
   /** Dari beberapa desa kembar, yang koordinatnya paling dekat dengan posisi pengguna. */
   async function nearest<T extends { village: Region }>(candidates: T[], lat: number, lon: number): Promise<T> {
+    if (candidates.length === 1) return candidates[0];
     const limited = candidates.slice(0, MAX_CANDIDATES);
     const points = await Promise.all(limited.map((candidate) => villagePoint(candidate.village.id)));
     let best = limited[0];
@@ -180,11 +153,7 @@ export function createWeatherService(clock: () => number, deps: WeatherDeps = {}
     return results;
   }
 
-  /**
-   * Posisi GPS ke desa/kelurahan. Nominatim (OpenStreetMap) memberi nama wilayah, tetapi sering tanpa kecamatan,
-   * jadi desa dicari dari nama di kecamatan yang cocok atau, bila kecamatannya tidak ada, di seluruh kabupaten.
-   * Kode `adm4` selalu datang dari daftar resmi, tidak pernah ditebak.
-   */
+  /** Posisi GPS ke desa/kelurahan berdasarkan daftar resmi Kemendagri. */
   async function locate(lat: number, lon: number) {
     const key = `geo:${lat.toFixed(3)},${lon.toFixed(3)}`;
     const body = await cached(key, GEOCODE_TTL_MS, () => getJson(
@@ -193,14 +162,24 @@ export function createWeatherService(clock: () => number, deps: WeatherDeps = {}
     )) as { address?: Record<string, unknown> };
     const address = body?.address;
     const notFound = () => new ApiError(404, 'LOCATION_NOT_FOUND', 'Lokasi tidak dikenali. Pilih wilayah secara manual.');
-    if (!address || address.country_code !== 'id') throw notFound();
+    if (!address || String(address.country_code ?? '').toLowerCase() !== 'id') throw notFound();
 
-    const province = match(await regions('province'), [address.state]);
+    const province = matchProvince(await regions('province'), address);
     if (!province) throw notFound();
-    const regency = match(await regions('regency', province.id), [address.county, address.city, address.regency, address.state_district, address.town]);
+    const regency = matchRegency(await regions('regency', province.id), address);
     if (!regency) throw notFound();
     const districts = await regions('district', regency.id);
-    const district = match(districts, [address.municipality, address.city_district, address.district]);
+
+    const regencyPlain = normalize(regency.name);
+    const districtCandidates: unknown[] = [address.municipality];
+    if (typeof address.city_district === 'string' && normalize(address.city_district) !== regencyPlain) {
+      districtCandidates.push(address.city_district);
+    }
+    districtCandidates.push(address.district, address.town);
+    if (typeof address.village === 'string' && address.village.trim()) {
+      districtCandidates.push(address.suburb);
+    }
+    const district = matchRegion(districts, districtCandidates);
     const villageNames = [address.village, address.suburb, address.neighbourhood, address.quarter, address.hamlet];
 
     type Found = { district: Region; village: Region };
@@ -213,18 +192,22 @@ export function createWeatherService(clock: () => number, deps: WeatherDeps = {}
       if (named.length) {
         found = await nearest(named.map((village) => ({ district, village })), lat, lon);
       } else if (villages.length) {
-        // Kecamatan dikenal tetapi desanya tidak: desa terdekat di kecamatan itu.
         found = await nearest(villages.map((village) => ({ district, village })), lat, lon);
         approximate = true;
       }
     } else {
-      const scanned = await inBatches(districts, SCAN_CONCURRENCY, async (item) => ({
-        district: item,
-        villages: await regions('village', item.id),
-      }));
+      let failed = 0;
+      const scanned = await inBatches(districts, SCAN_CONCURRENCY, async (item) => {
+        try {
+          return { district: item, villages: await regions('village', item.id) };
+        } catch {
+          failed += 1;
+          return { district: item, villages: [] as Region[] };
+        }
+      });
+      if (districts.length > 0 && failed === districts.length) throw upstreamDown();
       const pick = (near: boolean) => scanned.flatMap(({ district: item, villages }) =>
         matchAll(villages, villageNames, near).map((village) => ({ district: item, village })));
-      // Ejaan persis di seluruh kabupaten didahulukan; ejaan mirip hanya bila tidak ada yang persis.
       const candidates = pick(false);
       const chosen = candidates.length ? candidates : pick(true);
       if (chosen.length) found = await nearest(chosen, lat, lon);

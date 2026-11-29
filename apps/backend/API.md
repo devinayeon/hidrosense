@@ -314,4 +314,4 @@ Meja tanam: `kode_meja` 1–30 karakter, `jumlah_lubang` bilangan bulat 1–250,
 
 ## Belum tersedia
 
-Endpoint `perawatan` mandiri (daftar tindakan) dan pemotongan stok otomatis saat rekomendasi diterima belum dibangun. Cuaca BMKG berjalan di aplikasi mobile, bukan di backend.
+Endpoint `perawatan` mandiri (daftar tindakan) dan pemotongan stok otomatis saat rekomendasi diterima belum dibangun. Saran tindakan cuaca tetap dihitung di aplikasi mobile dari prakiraan BMKG.

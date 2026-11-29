@@ -12,7 +12,7 @@ const regionsQuery = z.strictObject({
   ? query.parent === undefined
   : query.parent?.length === parentLength[query.level]);
 
-const coordinate = (limit: number) => z.string().regex(/^-?\d{1,3}(\.\d{1,10})?$/)
+const coordinate = (limit: number) => z.string().regex(/^-?\d{1,3}(\.\d{1,15})?$/)
   .transform(Number).refine((value) => Math.abs(value) <= limit);
 const locateQuery = z.strictObject({ lat: coordinate(90), lon: coordinate(180) });
 const forecastQuery = z.strictObject({ adm4: z.string().regex(/^\d{2}\.\d{2}\.\d{2}\.\d{4}$/) });
