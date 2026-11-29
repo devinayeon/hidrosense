@@ -13,7 +13,7 @@ Perubahan **front-end saja** (`apps/mobile/`). Backend tidak disentuh.
 | 1 | Beranda memuat ulang sendiri setelah laci notifikasi dibuka/tutup | Pemicunya `AppLifecycleListener.onResume`, yang juga jalan pada `inactive → resumed`. Diganti `AppResumeRefresher`: hanya memuat ulang setelah aplikasi benar-benar `paused`, dan paling sering sekali per 60 detik. |
 | 2 | Status loading pada tombol navigasi yang lambat | Widget baru `V2NavigationButton` (dan `V2NavigationListItem` untuk "Akun saya") menampilkan spinner selama aksi async berjalan, termasuk preload sebelum layar tujuan. Dipasang di 9 pintu masuk yang diminta. |
 | 3 | Menu Ubah semaian: hapus isian status | Kolom "Status", sheet "Pilih status", dialog "Tandai selesai?", dan pengiriman `status` dihapus. Menyimpan hanya mengubah jumlah benih dan keterangan. |
-| 4 | Stok obat pada hasil rekomendasi | Judul obat teratas menampilkan saldo inventaris yang tertaut ke `id_katalog` obat; langkah urutan rotasi menampilkan saldo bila bahan aktifnya cocok dengan barang obat di inventaris. |
+| 4 | Stok obat pada pilihan saat menerima rekomendasi | Daftar "Potong dari stok" di lembar Terima menampilkan sisa saldo tiap obat/nutrisi ("Stok: 2 botol" / "Stok habis") supaya pengguna tahu saldo barang yang akan dipotong; setelah dipilih, jumlah yang diisi juga diikuti baris saldo. |
 | 5 | Detail tanaman dari dashboard Panen masih spinner | Placeholder `CircularProgressIndicator` diganti skeleton (`V2DetailTanamanSkeleton`); pesan "Batch ini sudah tidak ada di meja." tetap untuk data yang hilang. |
 
 ## Rincian perubahan berkas
@@ -73,28 +73,27 @@ Perubahan **front-end saja** (`apps/mobile/`). Backend tidak disentuh.
 - `apps/mobile/lib/views/v2/pages/v2_gallery_page.dart` — baris galeri "Tandai
   selesai (5.28)" dihapus karena frame itu sudah tidak ada.
 
-### 4. Stok obat pada rekomendasi
+### 4. Stok obat pada pilihan lembar terima
+
+Revisi client 29 Nov 2026: info stok bukan di kartu rekomendasi, melainkan di
+daftar obat/nutrisi yang bisa dipotong saat pengguna menerima rekomendasi
+(opsi "Potong dari stok"), supaya pengguna tahu sisa stok barang yang dipilih.
 
 - `apps/mobile/lib/features/pest/data/stock_option.dart` (baru) — `StockOption`
-  pindah ke sini, ditambah `balance` (saldo desimal) serta turunan `habis` dan
-  `punyaStok`. Pembantu:
-  - `stokUntukKatalog(stock, katalogId)` — cocok persis lewat `id_katalog`.
-  - `stokUntukBahan(stock, bahanAktif)` — cocok lewat nama barang (langkah
-    rotasi tidak membawa `id_katalog`).
-  - `labelStokObat(option)` — `Stok: 2 botol` / `Stok habis` / kosong.
+  pindah ke sini, ditambah `balance` (saldo desimal) serta turunan `habis`.
+  Pembantu `labelStokObat(option)` — `Stok: 2 botol` / `Stok habis` / kosong.
 - `apps/mobile/lib/features/pest/presentation/widgets/decision_sheets.dart`
   - `StockOption` lama dihapus (di-reexport dari `stock_option.dart`) supaya
     pemanggil lama tetap jalan.
   - `stockOptionsDari` mengisi `balance` dari `InventoryRecord`.
-  - `DecidableRecommendationCard` meneruskan `stock` ke `RecommendationCard`.
+  - `_AcceptSheet`: tiap pilihan di dropdown "Potong dari stok" memakai baris
+    dua tingkat (`_opsiStok`) — nama + satuan, lalu sisa saldo; barang habis
+    berwarna merah. Kolom terpilih tetap satu baris (`selectedItemBuilder`).
+  - Setelah barang dipilih, di bawah isian "Jumlah" ditampilkan saldo barang
+    itu agar pengguna tidak memotong lebih dari sisa.
 - `apps/mobile/lib/features/pest/presentation/widgets/recommendation_card.dart`
-  - Properti `stock`; judul obat teratas (`Text(m.activeIngredient,
-    style: V2Type.h2)`) diberi baris stok bila ada barang yang tertaut;
-    "Stok habis" berwarna merah.
-  - `RotationPlanView` menerima `stock`.
-- `apps/mobile/lib/features/pest/presentation/widgets/rotation_plan_view.dart`
-  - Hanya langkah yang bahan aktifnya cocok dengan barang inventaris yang
-    diberi info stok; langkah lain tidak diklaim apa pun.
+  dan `rotation_plan_view.dart` tidak lagi membawa `stock`; info stok di
+  kartu/urutan rotasi dikembalikan seperti semula.
 
 ### 5. Skeleton Detail tanaman
 
@@ -110,7 +109,7 @@ Perubahan **front-end saja** (`apps/mobile/`). Backend tidak disentuh.
 | Perintah | Hasil |
 |---|---|
 | `flutter analyze` | `No issues found!` |
-| `flutter test --concurrency=1` | **1010/1010 lulus**, tanpa gagal |
+| `flutter test --concurrency=1` | **1011/1011 lulus**, tanpa gagal |
 | `dart format` | berkas yang disentuh bersih (0 churn) |
 
 Uji baru:
@@ -124,9 +123,10 @@ Uji baru:
 - `test/v2_semaian_edit_tanpa_status_test.dart` (1 kasus): tidak ada isian
   "Status"/"Pilih status"; simpan hanya mengubah jumlah dan keterangan; status
   semaian tidak berubah.
-- `test/pest_widgets_test.dart` (+3 kasus): stok obat teratas lewat
-  `id_katalog`; stok langkah rotasi lewat nama bahan aktif; tanpa stok tertaut
-  tidak ada klaim; label "Stok habis".
+- `test/pest_widgets_test.dart` (+4 kasus, revisi): daftar pilihan "Potong dari
+  stok" menampilkan "Stok: 250 ml"/"Stok: 2 botol"; barang tanpa saldo tetap
+  bisa dipilih tanpa baris stok; barang habis berlabel "Stok habis"; unit
+  `labelStokObat`.
 - `test/v2_panen_estimasi_connected_test.dart` (+1 kasus): Detail tanaman
   menampilkan skeleton (bukan spinner) selagi batch belum termuat, lalu berganti
   ke Detail tanaman setelah data tiba.
@@ -149,6 +149,14 @@ Worktree bersih di HEAD `bc6da13` (`/tmp/opencode/hs-old18`, salinan
 | `v2_semaian_edit_tanpa_status_test.dart` | **Gagal.** Isian "Status" masih ditemukan di form Ubah semaian. |
 | `app_resume_test.dart`, `v2_navigation_button_test.dart`, kasus stok di `pest_widgets_test.dart`, kasus skeleton di `v2_panen_estimasi_connected_test.dart` | **Tidak bisa dikompilasi.** `AppResumeRefresher`, `V2NavigationButton`, `StockOption.balance`/`labelStokObat`, dan `V2DetailTanamanSkeleton` belum ada. |
 
+Revisi item 4 (stok di daftar pilihan lembar terima), worktree bersih di HEAD
+`d39b568` (`/tmp/opencode/hs-rev18`), dijalankan lalu dihapus:
+
+| Uji | Kode lama |
+|---|---|
+| `pest_widgets_test.dart` → "daftar pilihan menampilkan sisa saldo tiap obat/nutrisi" | **Gagal.** Dropdown "Potong dari stok" belum menampilkan baris saldo. |
+| `pest_widgets_test.dart` → "barang habis diberi label Stok habis di daftar" | **Gagal.** Tidak ada label "Stok habis" di pilihan. |
+
 ## Catatan
 
 - **Batas resume.** Resume hanya memuat ulang bila aplikasi sempat `paused`;
@@ -160,9 +168,10 @@ Worktree bersih di HEAD `bc6da13` (`/tmp/opencode/hs-old18`, salinan
 - **Loading tombol** berhenti saat handler selesai. Untuk navigasi yang
   menunggu layar tujuan ditutup (mis. `await Navigator.push`), spinner hanya
   terlihat selama preload karena tombol tertutup layar tujuan.
-- **Stok obat** hanya tampil bila pengguna punya akses inventaris (`stockOptions`
-  terisi). Langkah rotasi tanpa barang inventaris yang cocok sengaja tidak
-  diberi klaim "tidak ada di stok" supaya tidak menyesatkan.
+- **Stok obat** tampil di daftar "Potong dari stok" (lembar Terima) hanya bila
+  pengguna punya akses inventaris (`stockOptions` terisi). Barang tanpa saldo
+  tetap bisa dipilih tanpa baris stok; barang habis ditandai "Stok habis" agar
+  tidak memotong barang kosong.
 - **Status semaian** tidak bisa diubah dari aplikasi lagi; perubahan status
   menjadi urusan backend/alur lain.
 

@@ -125,9 +125,38 @@ class _AcceptSheetState extends State<_AcceptSheet> {
   /// Bahan boleh kosong; bila barang dipilih, jumlah wajib sah.
   bool get _valid => _item == null || normalizeQuantity(_amount.text) != null;
 
+  /// Satu pilihan stok: nama + satuan, lalu sisa saldo di baris kedua.
+  Widget _opsiStok(StockOption o) {
+    final label = labelStokObat(o);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          '${o.name} (${o.unit})',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+        if (label.isNotEmpty)
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: V2Type.caption.copyWith(
+              color: o.habis ? V2Colors.red700 : V2Colors.muted,
+            ),
+          ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final item = _item;
+    final daftarStok = urutkanStok(
+      widget.stock,
+      widget.recommendation.medicine.id,
+    );
     final amountError =
         item != null &&
             _amount.text.trim().isNotEmpty &&
@@ -158,21 +187,29 @@ class _AcceptSheetState extends State<_AcceptSheet> {
               const SizedBox(height: V2Space.md),
               DropdownButtonFormField<String?>(
                 initialValue: item?.id,
+                isExpanded: true,
+                itemHeight: 64,
                 decoration: const InputDecoration(
                   labelText: 'Potong dari stok (opsional)',
                 ),
+                // Daftar pilihan memperlihatkan sisa stok tiap obat/nutrisi
+                // supaya pengguna tahu saldo barang yang akan dipotong.
                 items: [
                   const DropdownMenuItem<String?>(
                     value: null,
                     child: Text('Tidak memakai stok'),
                   ),
-                  for (final o in urutkanStok(
-                    widget.stock,
-                    widget.recommendation.medicine.id,
-                  ))
-                    DropdownMenuItem<String?>(
-                      value: o.id,
-                      child: Text('${o.name} (${o.unit})'),
+                  for (final o in daftarStok)
+                    DropdownMenuItem<String?>(value: o.id, child: _opsiStok(o)),
+                ],
+                // Kolom terpilih tetap satu baris supaya isian tidak melar.
+                selectedItemBuilder: (context) => [
+                  const Text('Tidak memakai stok'),
+                  for (final o in daftarStok)
+                    Text(
+                      '${o.name} (${o.unit})',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                 ],
                 onChanged: (id) => setState(() {
@@ -181,7 +218,7 @@ class _AcceptSheetState extends State<_AcceptSheet> {
                       : widget.stock.firstWhere((o) => o.id == id);
                 }),
               ),
-              if (item != null)
+              if (item != null) ...[
                 TextField(
                   controller: _amount,
                   keyboardType: const TextInputType.numberWithOptions(
@@ -193,6 +230,20 @@ class _AcceptSheetState extends State<_AcceptSheet> {
                     errorText: amountError,
                   ),
                 ),
+                if (labelStokObat(item).isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(
+                      top: V2Space.xs,
+                      left: V2Space.sm,
+                    ),
+                    child: Text(
+                      labelStokObat(item),
+                      style: V2Type.caption.copyWith(
+                        color: item.habis ? V2Colors.red700 : V2Colors.muted,
+                      ),
+                    ),
+                  ),
+              ],
             ] else ...[
               const SizedBox(height: V2Space.md),
               // Bila tidak ada stok nutrisi/obat, jelaskan kenapa pilihan potong
@@ -307,7 +358,6 @@ class DecidableRecommendationCard extends ConsumerWidget {
     return RecommendationCard(
       recommendation: recommendation,
       collapsible: collapsible,
-      stock: stock,
       onAccept: () async {
         final decision = await showAcceptSheet(
           context,
