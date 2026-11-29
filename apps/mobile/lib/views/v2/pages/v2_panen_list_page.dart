@@ -22,7 +22,7 @@ import '../widgets/v2_refresh_button.dart';
 import '../widgets/v2_segmented.dart';
 import '../widgets/v2_stock_item.dart';
 import '../widgets/v2_tab_bar.dart';
-import 'v2_meja_detail_page.dart';
+import 'v2_detail_tanaman_page.dart';
 import 'v2_panen_detail_page.dart';
 import 'v2_panen_form_page.dart';
 import 'v2_semaian_list_page.dart';
@@ -117,6 +117,10 @@ class V2PanenTabView extends StatefulWidget {
 
 class _V2PanenTabViewState extends State<V2PanenTabView> {
   late int _chip = widget.initialChipIndex;
+
+  /// Urutan daftar estimasi (permintaan client 29 Nov 2026); hanya daftar ini
+  /// yang punya pengurut, riwayat tetap urut tanggal dari server.
+  V2UrutEstimasi _urut = V2UrutEstimasi.terdekatPanen;
 
   bool get _loading => widget.state == V2PanenState.loading;
   bool get _error => widget.state == V2PanenState.error;
@@ -228,27 +232,63 @@ class _V2PanenTabViewState extends State<V2PanenTabView> {
   }
 
   Widget _isiEstimasi() {
-    return V2GroupList(
+    // Dikelompokkan per meja seperti riwayat rotasi obat (permintaan client
+    // 29 Nov 2026); urutan grup mengikuti [urutkanEstimasi].
+    final kelompok = kelompokkanEstimasiPerMeja(
+      urutkanEstimasi(_estimasi, _urut),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final item in _estimasi)
-          V2StockItem(
-            // Tanaman yang jadi identitas baris; meja turun jadi subjudul
-            // (permintaan client 29 Nov 2026).
-            title: item.labelTanaman,
-            subtitle: item.meja,
-            quantity: item.labelHari,
-            badge: item.siapPanen
-                ? const V2Badge(
-                    label: 'Siap panen',
-                    status: V2BadgeStatus.success,
-                  )
-                : null,
-            withCard: false,
-            contentPadding: EdgeInsets.symmetric(
-              horizontal: V2Space.lg,
-              vertical: item.siapPanen ? V2Space.md : V2Space.lg,
-            ),
-            onTap: () => _bukaEstimasi(item),
+        _pengurut(),
+        for (final grup in kelompok) ...[
+          const SizedBox(height: V2Space.lg),
+          Text(grup.label, style: V2Type.bodyStrong),
+          const SizedBox(height: V2Space.sm),
+          V2GroupList(
+            children: [
+              for (final item in grup.items)
+                V2StockItem(
+                  // Meja sudah jadi header kelompok, jadi subjudul mengisi
+                  // rincian batch (asal semaian, pindah, HSS, sisa) — sama
+                  // seperti baris riwayat rotasi obat yang tidak mengulang
+                  // tanggalnya (permintaan client 29 Nov 2026).
+                  title: item.labelTanaman,
+                  subtitle: item.labelRincian,
+                  quantity: item.labelHari,
+                  badge: item.siapPanen
+                      ? const V2Badge(
+                          label: 'Siap panen',
+                          status: V2BadgeStatus.success,
+                        )
+                      : null,
+                  withCard: false,
+                  contentPadding: EdgeInsets.symmetric(
+                    horizontal: V2Space.lg,
+                    vertical: item.siapPanen ? V2Space.md : V2Space.lg,
+                  ),
+                  onTap: () => _bukaEstimasi(item),
+                ),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+
+  /// Pengurut daftar estimasi: terdekat panen (bawaan) atau per nama meja.
+  Widget _pengurut() {
+    return Wrap(
+      spacing: V2Space.sm,
+      runSpacing: V2Space.sm,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Text('Urutkan', style: V2Type.label.copyWith(color: V2Colors.muted)),
+        for (final urutan in V2UrutEstimasi.values)
+          V2Chip(
+            label: labelUrutEstimasi(urutan),
+            selected: _urut == urutan,
+            onTap: () => setState(() => _urut = urutan),
           ),
       ],
     );
@@ -408,18 +448,24 @@ class _V2PanenTabViewState extends State<V2PanenTabView> {
       handler(estimasi);
       return;
     }
-    if (estimasi.siapPanen) {
-      Navigator.of(context).push<V2PanenItem>(
-        V2PanenFormPage.route(
-          meja: estimasi.meja,
-          varietas: estimasi.varietas,
-          jumlahTanaman: estimasi.jumlahTanaman,
-        ),
-      );
-      return;
-    }
-    final meja = estimasi.meja == 'Meja A3' ? designMejaA3 : designMejaA2;
-    Navigator.of(context).push(V2MejaDetailPage.route(meja));
+    // Galeri: ketukan membuka Detail tanaman (bukan Detail meja contoh).
+    final meja = switch (estimasi.meja) {
+      'Meja A3' => designMejaA3,
+      'Meja B1' => designMejaB1,
+      _ => designMejaA2,
+    };
+    final tanaman = meja.tanaman.isNotEmpty
+        ? meja.tanaman.first
+        : designTanamanRomaineA2.copyWith(
+            varietas: estimasi.varietas,
+            jumlahAktif: estimasi.jumlahTanaman,
+            jumlahAwal: estimasi.jumlahTanaman,
+          );
+    Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => V2DetailTanamanPage(tanaman: tanaman, meja: meja),
+      ),
+    );
   }
 
   void _bukaPanen(V2PanenItem item) {

@@ -8,7 +8,6 @@ import '../components/v2_akun_profil_card.dart';
 import '../theme/v2_tokens.dart';
 import '../v2_roles.dart';
 import '../widgets/v2_app_bar.dart';
-import '../widgets/v2_badge.dart';
 import '../widgets/v2_button.dart';
 import '../widgets/v2_icon.dart';
 import '../widgets/v2_list_item.dart';
@@ -21,8 +20,11 @@ import '../widgets/v2_refresh_button.dart';
 /// antaranya.
 ///
 /// Perbedaan peran mengikuti catatan alur:
-/// - Petani (3.1): menu Akun pegawai, Penjualan, Sinkron — boleh mengelola akun.
-/// - Pegawai (3.2): kartu data akun yang hanya dibaca, plus baris Sinkron.
+/// - Petani (3.1): menu Akun pegawai dan Penjualan — boleh mengelola akun.
+/// - Pegawai (3.2): kartu data akun yang hanya dibaca.
+///
+/// Baris "Sinkron" disembunyikan sementara (permintaan client 29 Nov 2026);
+/// kode halaman sinkron tetap ada, hanya pintu masuknya tidak ditampilkan.
 class V2AkunTabView extends StatelessWidget {
   const V2AkunTabView({
     super.key,
@@ -31,12 +33,9 @@ class V2AkunTabView extends StatelessWidget {
     this.username = 'sari.dewi',
     this.phone = '0812 3456 7890',
     this.address = 'Jl. Melati 12, Malang',
-    this.syncLabel = 'Terakhir 09.40',
-    this.syncBadge,
     this.onOpenEmployees,
     this.onOpenProfile,
     this.onOpenSales,
-    this.onOpenSync,
     this.onLogOut,
     this.onRefresh,
   });
@@ -46,14 +45,9 @@ class V2AkunTabView extends StatelessWidget {
   final String username;
   final String phone;
   final String address;
-  final String syncLabel;
-
-  /// Lencana jumlah data yang menunggu; null berarti tanpa lencana.
-  final String? syncBadge;
   final VoidCallback? onOpenEmployees;
   final VoidCallback? onOpenProfile;
   final VoidCallback? onOpenSales;
-  final VoidCallback? onOpenSync;
   final VoidCallback? onLogOut;
 
   /// Tarik-turun dan tombol "Muat ulang"; null berarti galeri tanpa refresh.
@@ -111,18 +105,6 @@ class V2AkunTabView extends StatelessWidget {
                           subtitle: 'Catatan penjualan',
                           onTap: onOpenSales,
                         ),
-                        V2ListItem(
-                          icon: V2IconName.sync,
-                          title: 'Sinkron',
-                          subtitle: syncLabel,
-                          trailing: syncBadge == null
-                              ? null
-                              : V2Badge(
-                                  label: syncBadge!,
-                                  status: V2BadgeStatus.pending,
-                                ),
-                          onTap: onOpenSync,
-                        ),
                       ],
                     )
                   else ...[
@@ -142,18 +124,6 @@ class V2AkunTabView extends StatelessWidget {
                           title: 'Akun saya',
                           subtitle: 'Lihat & ubah profil',
                           onTap: onOpenProfile,
-                        ),
-                        V2ListItem(
-                          icon: V2IconName.sync,
-                          title: 'Sinkron',
-                          subtitle: syncLabel,
-                          trailing: syncBadge == null
-                              ? null
-                              : V2Badge(
-                                  label: syncBadge!,
-                                  status: V2BadgeStatus.pending,
-                                ),
-                          onTap: onOpenSync,
                         ),
                       ],
                     ),

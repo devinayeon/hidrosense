@@ -113,6 +113,52 @@ void main() {
     expect(find.text('2 tanaman, penyakit'), findsNothing);
   });
 
+  testWidgets(
+    'keluar dari Detail kerusakan tanpa mengubah tidak memunculkan toast',
+    (tester) async {
+      await _pump(tester, V2TanamanRusakPage.biasa());
+
+      await tester.tap(find.text('2 tanaman, penyakit'));
+      await tester.pumpAndSettle();
+      expect(find.text('Detail kerusakan'), findsOneWidget);
+
+      // Kembali tanpa menyentuh "Ubah kerusakan".
+      await tester.tap(find.byTooltip('Kembali'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('Perubahan tersimpan'),
+        findsNothing,
+        reason: 'tidak ada perubahan, jadi tidak boleh ada toast palsu',
+      );
+      // Daftar tetap menampilkan laporan lama tanpa perubahan.
+      expect(find.text('2 tanaman, penyakit'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'keluar dari Detail kerusakan sesudah mengubah tetap memunculkan toast',
+    (tester) async {
+      await _pump(tester, V2TanamanRusakPage.biasa());
+
+      await tester.tap(find.text('2 tanaman, penyakit'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Ubah kerusakan'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Layu'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Simpan'));
+      await tester.pumpAndSettle();
+
+      // Kembali ke daftar dari Detail kerusakan.
+      await tester.tap(find.byTooltip('Kembali'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Perubahan tersimpan'), findsOneWidget);
+      expect(find.text('2 tanaman, layu'), findsOneWidget);
+    },
+  );
+
   testWidgets('chip jenis memakai Penyakit, bukan Busuk akar', (tester) async {
     await _pump(tester, V2CatatRusakPage.catat());
 

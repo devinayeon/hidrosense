@@ -8,7 +8,6 @@ import '../components/v2_inventaris_data.dart';
 import '../components/v2_penjualan_store.dart';
 import '../components/v2_rawat_data.dart';
 import '../components/v2_semaian_data.dart';
-import '../components/v2_sinkron_data.dart';
 import '../components/v2_beranda_hero.dart';
 import '../components/v2_beranda_skeleton.dart';
 import '../components/v2_beranda_stats.dart';
@@ -18,7 +17,6 @@ import '../../../viewmodels/v2_sync_queue.dart';
 import '../../../viewmodels/v2_sync_replayer.dart';
 import '../v2_roles.dart';
 import '../widgets/v2_app_bar.dart';
-import '../widgets/v2_banner.dart';
 import '../widgets/v2_checklist.dart';
 import '../widgets/v2_dialog.dart';
 import '../widgets/v2_icon.dart';
@@ -406,18 +404,6 @@ class _V2BerandaPageState extends State<V2BerandaPage> {
 
   bool get _petani => widget.role == V2BerandaRole.petani;
 
-  /// Jumlah baris antrean nyata; nol untuk galeri tanpa antrean.
-  int get _queuedSync => widget.syncQueue?.items.length ?? 0;
-
-  /// Banner 2.5 tampil saat perangkat offline atau ada data menunggu sinkron.
-  bool get _showSyncBanner =>
-      _state == V2BerandaState.offline || _queuedSync > 0;
-
-  /// Teks banner: jumlah nyata bila antrean tersambung, teks frame di galeri.
-  String get _syncBannerMessage => _queuedSync == 0
-      ? 'Offline. 3 data menunggu sinkron.'
-      : 'Offline. $_queuedSync data menunggu sinkron.';
-
   /// Index tab "Lainnya" (Petani) atau "Profil" (Pegawai): tab terakhir.
   int get _akunIndex => v2TabsFor(widget.role).length - 1;
 
@@ -581,38 +567,6 @@ class _V2BerandaPageState extends State<V2BerandaPage> {
     });
   }
 
-  void _openSync() {
-    final queue = widget.syncQueue;
-    final replayer = widget.syncReplayer;
-    final link = widget.syncLink;
-    final items = queue == null
-        ? const <V2SinkronItem>[]
-        : v2SinkronItemsFromQueue(queue.items);
-    // Galeri 2.5 tidak punya antrean nyata; 11.4 memakai baris contoh.
-    final galleryOffline = queue == null && _showSyncBanner;
-    final fallback = galleryOffline ? designSinkronAntrean : items;
-    Navigator.of(context).push(
-      V2SinkronPage.route(
-        state: fallback.isEmpty ? V2SinkronState.ready : V2SinkronState.offline,
-        items: fallback.isEmpty ? null : fallback,
-        queue: queue,
-        onSyncNow:
-            link?.syncNow ??
-            (replayer == null
-                ? null
-                : (onProgress) => replayer.run(onProgress: onProgress)),
-        lastSyncedAt: link?.lastSyncedAt,
-        refreshLastSync: link?.refresh,
-        recordSync: link?.record,
-        onResolveConflict: replayer == null
-            ? null
-            : (key, {required useServer}) =>
-                  replayer.resolveConflict(key, useServer: useServer),
-        saleRepairer: widget.saleRepairer,
-      ),
-    );
-  }
-
   Future<void> _confirmLogOut() async {
     final confirmed = await showV2Dialog(
       context,
@@ -709,12 +663,9 @@ class _V2BerandaPageState extends State<V2BerandaPage> {
                         username: widget.username,
                         phone: widget.phone,
                         address: widget.address,
-                        syncLabel: widget.syncLabel,
-                        syncBadge: widget.syncBadge,
                         onOpenEmployees: _petani ? _openEmployees : null,
                         onOpenProfile: widget.onOpenProfile,
                         onOpenSales: _petani ? _openSales : null,
-                        onOpenSync: _openSync,
                         onLogOut: _confirmLogOut,
                         onRefresh: widget.onRefresh,
                       )
@@ -790,7 +741,6 @@ class _V2BerandaPageState extends State<V2BerandaPage> {
       return V2BerandaSkeleton(withWeather: _petani);
     }
 
-    final offline = _showSyncBanner;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -810,18 +760,6 @@ class _V2BerandaPageState extends State<V2BerandaPage> {
           ),
         ),
         const SizedBox(height: V2Space.lg),
-        if (offline) ...[
-          Semantics(
-            button: true,
-            hint: 'Buka halaman Sinkron',
-            child: InkWell(
-              borderRadius: BorderRadius.circular(V2Radius.card),
-              onTap: _openSync,
-              child: V2Banner(message: _syncBannerMessage),
-            ),
-          ),
-          const SizedBox(height: V2Space.lg),
-        ],
         V2BerandaHero(
           title: widget.heroTitle,
           subtitle: widget.heroSubtitle,

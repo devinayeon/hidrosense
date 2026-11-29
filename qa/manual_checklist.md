@@ -405,3 +405,16 @@ yang dicatat dengan status apa adanya.
 | MC-FIX-79b | Baris Estimasi: tanaman jadi judul, meja jadi subjudul | Tab Tanam → Panen → Estimasi; lihat tiap baris | `FIXED di kode, belum diuji ulang di HP` — judul berisi tanaman + jumlah (mis. "Romaine, 40"), subjudul berisi meja (mis. "Meja A2") |
 | MC-FIX-79c | Perawatan tidak memuat ulang saat kembali | Perawatan → tunggu data tampil → pindah ke menu lain → kembali ke Perawatan | `FIXED di kode, belum diuji ulang di HP` — daftar rusak & pindaian langsung tampil dari cache, tidak ada spinner muat ulang; tarik-turun/muat ulang manual tetap bekerja |
 | MC-FIX-79d | Sheet "Pilih obat" bisa digulir, tombol terlihat | Stok → Tambah barang → pilih jenis Obat → ketuk kolom Obat | `FIXED di kode, belum diuji ulang di HP` — daftar obat digulir sampai bawah, tombol "Pilih" selalu terlihat di layar; pilihan terpakai di kolom Obat |
+
+---
+
+> Sesi 17 (29 Nov 2026): sinkron disembunyikan, pop-up rusak palsu, dan daftar
+> estimasi panen dari uji manual client. Status **`FIXED di kode, belum diuji
+> ulang di HP`**. **Tidak** ada baris baru yang ditulis `PASS`.
+
+| Kode | Perbaikan | Langkah uji di HP | Status |
+|---|---|---|---|
+| MC-FIX-80a | Sinkron disembunyikan sementara | Tab Lainnya (petani) / Profil (pegawai); lalu buka Beranda saat perangkat offline | `FIXED di kode, belum diuji ulang di HP` — tidak ada baris menu "Sinkron" dan tidak ada banner "…menunggu sinkron"; alur lain (Penjualan, Akun pegawai, Ubah profil, Keluar) tetap ada |
+| MC-FIX-80b | Keluar dari Detail kerusakan tanpa ubah tidak memunculkan toast | Tanaman rusak → ketuk satu laporan → langsung tekan "Kembali" tanpa menekan "Ubah kerusakan" | `FIXED di kode, belum diuji ulang di HP` — tidak ada pop-up "Perubahan tersimpan"; daftar tidak berubah. Sesudah benar-benar mengubah, toast tetap muncul |
+| MC-FIX-80c | Daftar estimasi panen dikelompokkan per meja | Tab Tanam → Panen → Estimasi; lihat header tiap kelompok | `FIXED di kode, belum diuji ulang di HP` — tiap meja punya header (mis. "Meja A2"); baris di bawahnya berisi tanaman + jumlah; meja tidak diulang di tiap baris |
+| MC-FIX-80d | Ketuk kartu estimasi → Detail tanaman; ada pengurut meja | Estimasi → ketuk kartu (belum siap dan siap panen) → cek halaman; lalu tekan chip "Nama meja" | `FIXED di kode, belum diuji ulang di HP` — ketukan kartu membuka Detail tanaman batch itu (bukan Detail meja / form Catat panen); chip "Nama meja" mengurutkan kelompok A–Z, "Terdekat panen" mengembalikan bawaan |

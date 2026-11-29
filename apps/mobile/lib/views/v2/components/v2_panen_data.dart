@@ -111,6 +111,78 @@ class V2PanenEstimasi {
   }
 }
 
+/// Urutan tampilan daftar estimasi panen (permintaan client 29 Nov 2026).
+enum V2UrutEstimasi {
+  /// Siap panen lebih dulu, lalu hari menuju panen paling dekat (bawaan).
+  terdekatPanen,
+
+  /// Nama meja A–Z; di dalam satu meja, yang terdekat panen lebih dulu.
+  meja,
+}
+
+/// Label chip pengurut daftar estimasi.
+String labelUrutEstimasi(V2UrutEstimasi urutan) => switch (urutan) {
+  V2UrutEstimasi.terdekatPanen => 'Terdekat panen',
+  V2UrutEstimasi.meja => 'Nama meja',
+};
+
+/// Urutkan estimasi sesuai pilihan pengguna; daftar asal tidak diubah.
+List<V2PanenEstimasi> urutkanEstimasi(
+  List<V2PanenEstimasi> items,
+  V2UrutEstimasi urutan,
+) {
+  final hasil = List<V2PanenEstimasi>.of(items);
+  switch (urutan) {
+    case V2UrutEstimasi.terdekatPanen:
+      hasil.sort((a, b) {
+        if (a.siapPanen != b.siapPanen) return a.siapPanen ? -1 : 1;
+        return a.hariLagi.compareTo(b.hariLagi);
+      });
+    case V2UrutEstimasi.meja:
+      hasil.sort((a, b) {
+        final meja = a.meja.toLowerCase().compareTo(b.meja.toLowerCase());
+        if (meja != 0) return meja;
+        return a.hariLagi.compareTo(b.hariLagi);
+      });
+  }
+  return hasil;
+}
+
+/// Satu kelompok estimasi dengan header meja.
+class V2KelompokEstimasi {
+  const V2KelompokEstimasi({required this.meja, required this.items});
+
+  final String meja;
+  final List<V2PanenEstimasi> items;
+
+  String get label => meja;
+}
+
+/// Kelompokkan estimasi per meja tanpa mengubah urutan kemunculan.
+///
+/// Urutan grup mengikuti kemunculan pertama di [items] sehingga urutan hasil
+/// [urutkanEstimasi] tetap terjaga.
+List<V2KelompokEstimasi> kelompokkanEstimasiPerMeja(
+  List<V2PanenEstimasi> items,
+) {
+  final urutan = <String>[];
+  final perMeja = <String, List<V2PanenEstimasi>>{};
+  for (final item in items) {
+    final daftar = perMeja.putIfAbsent(item.meja, () {
+      urutan.add(item.meja);
+      return <V2PanenEstimasi>[];
+    });
+    daftar.add(item);
+  }
+  return <V2KelompokEstimasi>[
+    for (final meja in urutan)
+      V2KelompokEstimasi(
+        meja: meja,
+        items: List<V2PanenEstimasi>.unmodifiable(perMeja[meja]!),
+      ),
+  ];
+}
+
 /// Status kartu ringkasan panen (frame 7.14/7.16/7.17).
 enum V2PanenStatus {
   /// Panen baru, belum ada penjualan (7.14).
