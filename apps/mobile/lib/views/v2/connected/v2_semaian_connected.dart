@@ -9,6 +9,7 @@ import '../../../viewmodels/connected_inventory_viewmodel.dart';
 import '../../../viewmodels/connected_nursery_viewmodel.dart';
 import '../../../viewmodels/connected_table_viewmodel.dart';
 import '../../../viewmodels/sowing_draft.dart';
+import '../../../viewmodels/v2_transfers_viewmodel.dart';
 import '../components/v2_semaian_data.dart';
 import '../pages/v2_pindah_meja_page.dart';
 import '../pages/v2_semaian_detail_page.dart';

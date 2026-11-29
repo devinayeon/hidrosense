@@ -17,7 +17,7 @@ import 'package:hidrosense_mobile/data/services/api_client.dart';
 import 'package:hidrosense_mobile/viewmodels/session_viewmodel.dart';
 import 'package:hidrosense_mobile/viewmodels/v2_sync_queue.dart';
 import 'package:hidrosense_mobile/views/v2/components/v2_detail_tanaman_skeleton.dart';
-import 'package:hidrosense_mobile/views/v2/connected/v2_meja_connected.dart';
+import 'package:hidrosense_mobile/viewmodels/v2_transfers_viewmodel.dart';
 import 'package:hidrosense_mobile/views/v2/connected/v2_panen_connected.dart';
 import 'package:hidrosense_mobile/views/v2/pages/v2_detail_tanaman_page.dart';
 import 'package:hidrosense_mobile/views/v2/pages/v2_meja_detail_page.dart';

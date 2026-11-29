@@ -13,11 +13,16 @@ class V2TanamConnectedTab extends StatefulWidget {
   const V2TanamConnectedTab({
     super.key,
     this.initialSegmen = 0,
+    this.initialSemaianStatus = 0,
     this.onOpenSemaian,
   });
 
   /// Segmen yang dibuka lebih dulu: 0 Semaian, 1 Meja, 2 Panen.
   final int initialSegmen;
+
+  /// Saringan segmen Semaian yang terpilih lebih dulu (0 Semua, 1 Siap pindah,
+  /// 2 Selesai); dipakai kartu "Siap pindah" Beranda.
+  final int initialSemaianStatus;
 
   /// Kembali ke dashboard lalu membuka segmen Semaian, tanpa push route baru.
   final VoidCallback? onOpenSemaian;
@@ -42,7 +47,10 @@ class _V2TanamConnectedTabState extends State<V2TanamConnectedTab> {
         onOpenSemaian: widget.onOpenSemaian,
       ),
       2 => V2PanenConnectedTab(onSegmentChanged: _pilihSegmen),
-      _ => V2SemaianConnectedTab(onSegmentChanged: _pilihSegmen),
+      _ => V2SemaianConnectedTab(
+        initialStatusIndex: widget.initialSemaianStatus,
+        onSegmentChanged: _pilihSegmen,
+      ),
     };
   }
 }

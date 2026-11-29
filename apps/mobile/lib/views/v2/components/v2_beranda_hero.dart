@@ -5,17 +5,20 @@ import '../widgets/v2_cycle_ring.dart';
 
 /// Kartu hero biru di beranda (frame 2.1/2.2/2.5/2.6).
 ///
-/// Susunan: teks siklus di kiri (kicker 14/20, judul 28/36, jarak 37 hari) dan
-/// cincin siklus ringkas di kanan. Menekan kartu membuka detail siklus (2.7).
+/// Susunan: teks siklus di kiri (kicker 14/20, judul 28/36, data tanaman meja
+/// terpilih `terisi/lubang`) dan cincin siklus ringkas di kanan yang
+/// menampilkan HST tanaman paling lama. Menekan kartu membuka detail siklus
+/// (2.7).
 class V2BerandaHero extends StatelessWidget {
   const V2BerandaHero({
     super.key,
     this.kicker = 'Siklus berjalan',
     this.title = 'Meja A2',
-    this.subtitle = '37 hari lagi',
+    this.subtitle = '23/60',
     this.value = 23,
-    this.total = 60,
-    this.windowEnd = 15,
+    this.total = 45,
+    this.windowEnd = 0,
+    this.unit = 'HST',
     this.onTap,
   });
 
@@ -25,6 +28,9 @@ class V2BerandaHero extends StatelessWidget {
   final int value;
   final int total;
   final int windowEnd;
+
+  /// Satuan cincin; kartu ini memakai HST (bukan HSS).
+  final String unit;
   final VoidCallback? onTap;
 
   @override
@@ -72,6 +78,7 @@ class V2BerandaHero extends StatelessWidget {
             value: value,
             total: total,
             windowEnd: windowEnd,
+            unit: unit,
             trackColor: V2Colors.white.withValues(alpha: 0.22),
             windowColor: V2Colors.white.withValues(alpha: 0.30),
             progressColor: V2Colors.lime400,

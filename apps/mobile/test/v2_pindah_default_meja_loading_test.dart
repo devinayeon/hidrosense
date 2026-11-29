@@ -18,6 +18,7 @@ import 'package:hidrosense_mobile/data/models/nursery_record.dart';
 import 'package:hidrosense_mobile/data/models/transfer_record.dart';
 import 'package:hidrosense_mobile/data/services/api_client.dart';
 import 'package:hidrosense_mobile/viewmodels/session_viewmodel.dart';
+import 'package:hidrosense_mobile/viewmodels/v2_transfers_viewmodel.dart';
 import 'package:hidrosense_mobile/views/v2/components/v2_semaian_data.dart';
 import 'package:hidrosense_mobile/views/v2/connected/v2_meja_connected.dart';
 import 'package:hidrosense_mobile/views/v2/pages/v2_pindah_meja_page.dart';

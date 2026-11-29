@@ -11,8 +11,8 @@ import '../../../viewmodels/connected_inventory_viewmodel.dart';
 import '../../../viewmodels/connected_nursery_viewmodel.dart';
 import '../../../viewmodels/connected_table_viewmodel.dart';
 import '../../../viewmodels/damage_viewmodel.dart';
-import '../../../viewmodels/panen_viewmodel.dart';
 import '../../../viewmodels/session_viewmodel.dart';
+import '../../../viewmodels/v2_transfers_viewmodel.dart';
 import '../components/v2_detail_tanaman_skeleton.dart';
 import '../components/v2_meja_data.dart';
 import '../components/v2_semaian_data.dart';
@@ -25,35 +25,6 @@ import '../pages/v2_pindah_meja_page.dart';
 import '../theme/v2_tokens.dart';
 import '../widgets/v2_app_bar.dart';
 import 'v2_semaian_connected.dart';
-
-/// Seluruh batch pemindahan, dipakai meja dan panen untuk membaca tanaman.
-///
-/// Gagal baca diperlakukan sebagai daftar kosong: daftar meja tetap tampil
-/// walau pengguna tidak punya izin batch, hanya tanpa rincian tanaman.
-final v2AllTransfersProvider = FutureProvider.autoDispose<List<TransferRecord>>(
-  (ref) async {
-    final user = ref.watch(sessionProvider.select((state) => state.user));
-    if (user == null) return const <TransferRecord>[];
-    try {
-      return await ref.watch(harvestRepositoryProvider).listTransfers();
-    } catch (_) {
-      return const <TransferRecord>[];
-    }
-  },
-);
-
-/// Seluruh penyemaian untuk menerjemahkan batch menjadi nama benih.
-final v2AllSowingsProvider = FutureProvider.autoDispose<List<SowingRecord>>((
-  ref,
-) async {
-  final user = ref.watch(sessionProvider.select((state) => state.user));
-  if (user == null) return const <SowingRecord>[];
-  try {
-    return await ref.watch(nurseryRepositoryProvider).listSowings();
-  } catch (_) {
-    return const <SowingRecord>[];
-  }
-});
 
 /// Segarkan data setelah tulis pemindahan/tanaman/rusak (BUG-34): meja
 /// (kapasitas & terisi), daftar pemindahan, dan daftar penyemaian dimuat ulang
