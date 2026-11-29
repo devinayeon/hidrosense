@@ -11,6 +11,7 @@ import '../widgets/v2_dialog.dart';
 import '../widgets/v2_icon.dart';
 import '../widgets/v2_list_item.dart';
 import '../widgets/v2_text_field.dart';
+import '../widgets/v2_top_toast.dart';
 import 'v2_tanaman_rusak_page.dart';
 
 /// Detail satu baris tanaman di meja (frame 6.21 dan 6.23).
@@ -105,9 +106,7 @@ class _V2DetailTanamanPageState extends State<V2DetailTanamanPage> {
   }
 
   void _showToast(String message) {
-    _toastTimer?.cancel();
-    setState(() => _toast = message);
-    _scheduleToastDismiss();
+    showV2TopToast(context, message);
   }
 
   Future<void> _ubahCatatan() async {
@@ -399,9 +398,7 @@ class _V2UbahCatatanTanamanPageState extends State<V2UbahCatatanTanamanPage> {
       Navigator.of(context).pop(catatan);
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text('$error')));
+      showV2ErrorToast(context, '$error');
     }
   }
 

@@ -14,6 +14,7 @@ import '../widgets/v2_navigation_button.dart';
 import '../widgets/v2_error_state.dart';
 import '../widgets/v2_refresh_button.dart';
 import '../widgets/v2_select_field.dart';
+import '../widgets/v2_top_toast.dart';
 import 'v2_employee_detail_page.dart';
 import 'v2_employee_form_page.dart';
 
@@ -172,10 +173,7 @@ class _V2EmployeeListPageState extends State<V2EmployeeListPage> {
     if (created == null || !mounted) return;
     // Pegawai baru tampil paling atas, sama seperti frame 3.10.
     _update([created, ..._employees]);
-    setState(() {
-      _toast = 'Pegawai ditambahkan';
-      _scheduleToastDismiss();
-    });
+    showV2TopToast(context, 'Pegawai ditambahkan');
   }
 
   Future<void> _openDetail(V2Employee employee) async {
@@ -193,15 +191,12 @@ class _V2EmployeeListPageState extends State<V2EmployeeListPage> {
     // jadi hanya nonaktifkan/aktifkan yang memunculkan toast di daftar
     // (frame 3.16; D-36).
     if (result is V2EmployeeDeactivated) {
-      setState(() {
-        _toast = '${result.employee.firstName} dinonaktifkan';
-        _scheduleToastDismiss();
-      });
+      showV2TopToast(context, '${result.employee.firstName} dinonaktifkan');
     } else if (result is V2EmployeeActivated) {
-      setState(() {
-        _toast = '${result.employee.firstName} diaktifkan kembali';
-        _scheduleToastDismiss();
-      });
+      showV2TopToast(
+        context,
+        '${result.employee.firstName} diaktifkan kembali',
+      );
     }
   }
 

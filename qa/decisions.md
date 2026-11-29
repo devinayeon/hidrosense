@@ -560,3 +560,38 @@ Status implementasi: `mcdocs/qa-sesi7-tasks.md`; permintaan backend:
   `test/v2_reminder_system_notification_test.dart`; `flutter test` 1029 lulus;
   uji baru tidak bisa dikompilasi di `HEAD` `4439da2`.
 - **Status:** FIXED di kode, belum diuji ulang di HP (MC-FIX-83a..d).
+
+## D-54 — Tombol batal saat loading, batas stok minimum, alert toast atas, overlay scan (29 Nov 2026)
+- **Konteks:** client meminta empat perbaikan FE dari tinjauan UI: (1) tombol
+  batal di pop-up konfirmasi hilang saat proses berjalan, (2) stok minimum boleh
+  sama dengan stok awal/tersedia, (3) alert sesudah proses jadi pop-up melayang
+  di atas, (4) hilangkan seluruh overlay pada foto hasil scan hama.
+- **Keputusan 1 — batal saat loading:** `_V2ActionDialogBodyState` mengirim
+  `secondaryLabel: null` saat `_running`, jadi tombol batal **hilang** dari tata
+  letak (bukan tombol mati). Satu primitif `showV2ActionDialog` dipakai semua
+  tombol proses.
+- **Keputusan 2 — batas stok minimum:** `_stokMinErrorFor` menolak hanya `>`
+  (`angka! > stokAwal`); minimum == batas diterima. Aturan sama untuk mode tambah
+  (vs stok awal) dan mode ubah (vs stok tersedia, saat minimum diubah). Pesan
+  baru: "Stok minimum tidak boleh lebih dari <batas>."
+- **Keputusan 3 — alert toast atas:** komponen baru `v2_top_toast.dart`
+  (`showV2TopToast` + varian galat/info) menggantikan seluruh `SnackBar` umpan
+  balik proses di `lib` dan helper `_pesan`/`_showToast`/`_segarkan`/`_notice`/
+  `_snack`. Toast dipaku di atas (`Positioned(top: 0)` + `SafeArea`), tinggi
+  minimum 64, hilang otomatis 3 detik, satu toast aktif (pesan baru menggantikan
+  lama), `liveRegion` untuk pembaca layar, `IgnorePointer` agar tidak
+  menghalangi ketukan di belakangnya, dan menghormati reduce motion. Tone dari
+  `V2ToastTone`: sukses hijau, galat merah, info charcoal.
+- **Keputusan 4 — overlay scan:** `_PhotoPreviewWithDetections` menjadi
+  `_PhotoPreview`; `_DetectionBoxesPainter`, `projectDetectionToCanvas`, dan
+  impor `yolo_decoder.dart` dihapus. Foto tampil bersih; rincian hama tetap di
+  kartu hasil bawah foto.
+- **Batas:** FE saja; tidak ada perubahan kontrak backend.
+- **Bukti:** `test/v2_top_toast_test.dart` (baru, 5 kasus) +
+  `v2_confirm_loading_sesi9_test.dart`, `v2_inventaris_form_fixes_test.dart`,
+  `pest_scan_page_test.dart`, `v2_inventaris_arsip_notif_test.dart`;
+  `flutter test` **1033 lulus**; `flutter analyze` bersih. Di `HEAD` `16dbd25`
+  dua berkas uji tidak bisa dikompilasi dan sisanya gagal
+  (`Batal` masih tampil, pesan stok lama, overlay `pest-detection-overlay` masih
+  ada).
+- **Status:** FIXED di kode, belum diuji ulang di HP (MC-FIX-84a..d).

@@ -13,6 +13,7 @@ import '../widgets/v2_button.dart';
 import '../widgets/v2_dialog.dart';
 import '../widgets/v2_navigation_button.dart';
 import '../widgets/v2_option_row.dart';
+import '../widgets/v2_top_toast.dart';
 import 'v2_detail_tanaman_page.dart';
 import 'v2_meja_form_page.dart';
 import 'v2_pilih_semaian_page.dart';
@@ -158,9 +159,7 @@ class _V2MejaDetailPageState extends State<V2MejaDetailPage> {
   }
 
   void _showToast(String message) {
-    _toastTimer?.cancel();
-    setState(() => _toast = message);
-    _scheduleToastDismiss();
+    showV2TopToast(context, message);
   }
 
   void _close() => Navigator.of(context).pop(_item);
@@ -236,9 +235,7 @@ class _V2MejaDetailPageState extends State<V2MejaDetailPage> {
         if (!mounted || !done) return;
       } catch (error) {
         if (mounted) {
-          ScaffoldMessenger.of(context)
-            ..hideCurrentSnackBar()
-            ..showSnackBar(SnackBar(content: Text('$error')));
+          showV2ErrorToast(context, '$error');
         }
         return;
       }
@@ -270,9 +267,7 @@ class _V2MejaDetailPageState extends State<V2MejaDetailPage> {
         if (mounted && hasil != null) setState(() => _item = hasil);
       } catch (error) {
         if (mounted) {
-          ScaffoldMessenger.of(context)
-            ..hideCurrentSnackBar()
-            ..showSnackBar(SnackBar(content: Text('$error')));
+          showV2ErrorToast(context, '$error');
         }
       }
       return;

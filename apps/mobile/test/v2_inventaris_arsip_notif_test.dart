@@ -16,6 +16,7 @@ import 'package:hidrosense_mobile/data/services/inventory_cache.dart';
 import 'package:hidrosense_mobile/viewmodels/connected_inventory_viewmodel.dart';
 import 'package:hidrosense_mobile/viewmodels/session_viewmodel.dart';
 import 'package:hidrosense_mobile/views/v2/connected/v2_inventaris_connected.dart';
+import 'package:hidrosense_mobile/views/v2/widgets/v2_top_toast.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -86,7 +87,8 @@ Future<void> _pumpTab(WidgetTester tester, {bool arsipGagal = false}) async {
   final api = ApiClient(
     MockClient((request) async {
       final path = request.url.path;
-      if (request.method == 'POST' && path.endsWith('/inventaris/1/deactivate')) {
+      if (request.method == 'POST' &&
+          path.endsWith('/inventaris/1/deactivate')) {
         if (arsipGagal) {
           return _json({
             'error': {
@@ -163,13 +165,15 @@ Future<void> _arsipkan(WidgetTester tester) async {
 void main() {
   setUpAll(sqfliteFfiInit);
 
-  testWidgets('arsip berhasil memberi SnackBar "Benih Uji diarsipkan."', (
+  testWidgets('arsip berhasil memberi toast atas "Benih Uji diarsipkan."', (
     tester,
   ) async {
     await _pumpTab(tester);
     await _arsipkan(tester);
 
     expect(find.text('Benih Uji diarsipkan.'), findsOneWidget);
+    expect(find.byKey(V2TopToast.toastKey), findsOneWidget);
+    expect(find.byType(SnackBar), findsNothing);
     expect(find.text('Detail barang'), findsNothing);
   });
 
@@ -182,5 +186,7 @@ void main() {
     expect(find.text('Detail barang'), findsOneWidget);
     expect(find.text('Benih Uji diarsipkan.'), findsNothing);
     expect(find.text('Arsip gagal diproses.'), findsOneWidget);
+    expect(find.byKey(V2TopToast.toastKey), findsOneWidget);
+    expect(find.byType(SnackBar), findsNothing);
   });
 }

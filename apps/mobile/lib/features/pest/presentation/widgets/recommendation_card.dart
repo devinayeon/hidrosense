@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../views/v2/theme/v2_tokens.dart';
 import '../../../../views/v2/widgets/v2_button.dart';
 import '../../../../views/v2/widgets/v2_card.dart';
+import '../../../../views/v2/widgets/v2_top_toast.dart';
 import '../../data/pest_models.dart';
 import 'rotation_plan_view.dart';
 
@@ -90,9 +91,7 @@ class _RecommendationCardState extends State<RecommendationCard> {
     if (!mounted) return;
     setState(() => _running = null);
     if (error != null) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(error)));
+      showV2ErrorToast(context, error);
     }
   }
 

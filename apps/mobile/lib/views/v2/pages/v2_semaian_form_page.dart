@@ -15,6 +15,7 @@ import '../widgets/v2_option_row.dart';
 import '../widgets/v2_select_field.dart';
 import '../widgets/v2_stepper.dart';
 import '../widgets/v2_text_field.dart';
+import '../widgets/v2_top_toast.dart';
 
 /// Form "Tambah semaian" (frame 5.7–5.11).
 ///
@@ -338,9 +339,7 @@ class _V2SemaianFormPageState extends State<V2SemaianFormPage> {
       Navigator.of(context).pop(hasil);
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text('$error')));
+      showV2ErrorToast(context, '$error');
     }
   }
 

@@ -7,6 +7,7 @@ import '../../../viewmodels/weather_viewmodel.dart';
 import '../components/v2_cuaca_lokasi_sheet.dart';
 import '../pages/v2_cuaca_page.dart';
 import '../widgets/v2_bottom_sheet.dart';
+import '../widgets/v2_top_toast.dart';
 
 /// Halaman Cuaca yang membaca prakiraan BMKG nyata untuk lokasi pilihan
 /// pengguna.
@@ -41,13 +42,10 @@ class V2CuacaConnectedPage extends ConsumerWidget {
     if (picked.approximate && context.mounted) {
       // Desa persis pengguna tidak ada di daftar; yang dipakai desa terdekat
       // di kecamatan yang sama. Dikatakan terang-terangan, bukan diam-diam.
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Memakai ${picked.village}, desa terdekat di Kecamatan '
-            '${picked.district}.',
-          ),
-        ),
+      showV2InfoToast(
+        context,
+        'Memakai ${picked.village}, desa terdekat di Kecamatan '
+        '${picked.district}.',
       );
     }
   }

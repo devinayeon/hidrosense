@@ -14,6 +14,7 @@ import '../widgets/v2_icon.dart';
 import '../widgets/v2_option_row.dart';
 import '../widgets/v2_select_field.dart';
 import '../widgets/v2_stepper.dart';
+import '../widgets/v2_top_toast.dart';
 
 /// Form "Pindah ke meja" (frame 5.17, 5.21, 5.24).
 ///
@@ -215,7 +216,6 @@ class _V2PindahMejaFormPageState extends State<V2PindahMejaFormPage> {
     final kirim = widget.onPindahkan;
     if (kirim != null) {
       FocusScope.of(context).unfocus();
-      final messenger = ScaffoldMessenger.of(context);
       setState(() => _submitting = true);
       try {
         final done = await showV2ActionDialog(
@@ -233,9 +233,7 @@ class _V2PindahMejaFormPageState extends State<V2PindahMejaFormPage> {
       } catch (error) {
         if (!mounted) return;
         setState(() => _submitting = false);
-        messenger
-          ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(content: Text('$error')));
+        showV2ErrorToast(context, '$error');
         return;
       }
     }
