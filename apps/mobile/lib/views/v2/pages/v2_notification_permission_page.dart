@@ -12,17 +12,38 @@ import 'v2_home_page.dart';
 /// Izinkan dan Nanti sama-sama lanjut ke beranda. Kalau [onAllow] tidak diisi,
 /// tombol Aktifkan memanggil izin notifikasi sistem yang sungguhan.
 class V2NotificationPermissionPage extends StatelessWidget {
-  const V2NotificationPermissionPage({super.key, this.onAllow});
+  const V2NotificationPermissionPage({
+    super.key,
+    this.onAllow,
+    this.onContinue,
+  });
 
   final Future<void> Function()? onAllow;
 
-  static Route<void> route({Future<void> Function()? onAllow}) {
+  /// Dijalankan setelah pengguna memutuskan. Null berarti jalur pratinjau:
+  /// lanjut ke Beranda contoh ([V2HomePage]). Jalur nyata mengirim callback
+  /// yang menutup halaman ini (memakai context halaman) sehingga kembali ke
+  /// Beranda tersambung.
+  final void Function(BuildContext context)? onContinue;
+
+  static Route<void> route({
+    Future<void> Function()? onAllow,
+    void Function(BuildContext context)? onContinue,
+  }) {
     return MaterialPageRoute<void>(
-      builder: (_) => V2NotificationPermissionPage(onAllow: onAllow),
+      builder: (_) => V2NotificationPermissionPage(
+        onAllow: onAllow,
+        onContinue: onContinue,
+      ),
     );
   }
 
   void _continue(BuildContext context) {
+    final lanjut = onContinue;
+    if (lanjut != null) {
+      lanjut(context);
+      return;
+    }
     Navigator.of(context).pushReplacement(V2HomePage.route());
   }
 

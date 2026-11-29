@@ -110,6 +110,7 @@ class V2BerandaPage extends StatefulWidget {
     this.onNotificationMarkAllRead,
     this.onSiapPindah,
     this.onOpenCycleTable,
+    this.onOpenHeroTable,
     this.onOpenWeather,
     this.onOpenProfile,
     this.onLogOut,
@@ -159,6 +160,7 @@ class V2BerandaPage extends StatefulWidget {
        heroTotal = 45,
        onSiapPindah = null,
        onOpenCycleTable = null,
+       onOpenHeroTable = null,
        weatherTitle = 'Berawan, 29°C',
        onRefresh = null,
        weatherSubtitle = 'Hujan 14.00';
@@ -205,6 +207,7 @@ class V2BerandaPage extends StatefulWidget {
        heroTotal = 45,
        onSiapPindah = null,
        onOpenCycleTable = null,
+       onOpenHeroTable = null,
        weatherTitle = 'Berawan, 29°C',
        onRefresh = null,
        weatherSubtitle = 'Hujan 14.00';
@@ -251,6 +254,7 @@ class V2BerandaPage extends StatefulWidget {
        heroTotal = 45,
        onSiapPindah = null,
        onOpenCycleTable = null,
+       onOpenHeroTable = null,
        weatherTitle = 'Berawan, 29°C',
        onRefresh = null,
        weatherSubtitle = 'Hujan 14.00';
@@ -357,6 +361,11 @@ class V2BerandaPage extends StatefulWidget {
 
   /// Membuka meja siklus berjalan dari detail siklus; null berarti contoh.
   final VoidCallback? onOpenCycleTable;
+
+  /// Membuka Detail meja saat kartu "Siklus berjalan" diketuk (permintaan
+  /// client 29 Nov 2026). Null berarti galeri: kartu tetap membuka halaman
+  /// contoh 2.7.
+  final VoidCallback? onOpenHeroTable;
 
   /// Membuka halaman cuaca; null berarti halaman contoh galeri.
   final VoidCallback? onOpenWeather;
@@ -647,7 +656,29 @@ class _V2BerandaPageState extends State<V2BerandaPage> {
     }
   }
 
-  void _openCycle() {
+  /// Ketukan kartu "Siklus berjalan": buka Detail meja meja terpilih.
+  ///
+  /// Beranda tersambung mengisi [onOpenHeroTable] dengan id meja nyata
+  /// (permintaan client 29 Nov 2026), jadi halaman contoh 2.7 tidak dibuka dari
+  /// kartu ini lagi. Tanpa callback:
+  /// - Beranda tersambung tanpa meja aktif → tab Tanam segmen Meja (daftar
+  ///   meja), bukan halaman siklus contoh;
+  /// - galeri/pratinjau → halaman contoh 2.7 tetap bisa dipratinjau.
+  void _openHero() {
+    final openTable = widget.onOpenHeroTable;
+    if (openTable != null) {
+      openTable();
+      return;
+    }
+    if (widget.tanamTabBuilder != null || widget.tanamTab != null) {
+      _openFilledHoles();
+      return;
+    }
+    _openCycleDetail();
+  }
+
+  /// Halaman contoh `2.7 Detail siklus` untuk galeri/pratinjau desain.
+  void _openCycleDetail() {
     // Saat BMKG gagal, beranda menampilkan kartu "Coba lagi"; detail siklus
     // tidak boleh menampilkan cuaca contoh yang seolah tersedia. Pegawai tidak
     // punya izin `cuaca:read`, jadi baris cuaca disembunyikan agar tidak
@@ -802,7 +833,7 @@ class _V2BerandaPageState extends State<V2BerandaPage> {
           subtitle: widget.heroSubtitle,
           value: widget.heroValue,
           total: widget.heroTotal,
-          onTap: _openCycle,
+          onTap: _openHero,
         ),
         const SizedBox(height: V2Space.lg),
         // Kartu hanya muncul saat ada semaian siap pindah (permintaan client
