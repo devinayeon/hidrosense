@@ -2,12 +2,22 @@ import 'package:flutter/material.dart';
 
 import '../../../../views/v2/theme/v2_tokens.dart';
 import '../../data/pest_models.dart';
+import '../../data/stock_option.dart';
 
 /// Urutan obat bergantian beserta sisa jatah semprot tiap cara kerja.
+///
+/// [stock] (opsional) menambahkan info stok inventaris pada langkah yang bahan
+/// aktifnya cocok dengan barang obat. Langkah tanpa kecocokan dibiarkan apa
+/// adanya supaya tidak ada klaim stok yang salah.
 class RotationPlanView extends StatelessWidget {
-  const RotationPlanView({super.key, required this.plan});
+  const RotationPlanView({
+    super.key,
+    required this.plan,
+    this.stock = const [],
+  });
 
   final RotationPlan plan;
+  final List<StockOption> stock;
 
   static String detail(RotationStep step) {
     if (step.moaCode == null) return 'Tanpa batas semprot';
@@ -41,6 +51,7 @@ class RotationPlanView extends StatelessWidget {
                     children: [
                       Text(step.activeIngredient, style: V2Type.body),
                       Text(detail(step), style: V2Type.caption),
+                      ..._stokBaris(step),
                     ],
                   ),
                 ),
@@ -52,5 +63,21 @@ class RotationPlanView extends StatelessWidget {
         const Text('Maks. 2x per 30 hari.', style: V2Type.caption),
       ],
     );
+  }
+
+  List<Widget> _stokBaris(RotationStep step) {
+    final opsi = stokUntukBahan(stock, step.activeIngredient);
+    if (opsi == null) return const [];
+    final label = labelStokObat(opsi);
+    if (label.isEmpty) return const [];
+    return [
+      Text(
+        label,
+        style: V2Type.caption.copyWith(
+          color: opsi.habis ? V2Colors.red700 : V2Colors.muted,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    ];
   }
 }

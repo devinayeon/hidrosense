@@ -283,6 +283,14 @@ class V2DetailKerusakanPage extends StatefulWidget {
 
 class _V2DetailKerusakanPageState extends State<V2DetailKerusakanPage> {
   late V2KerusakanItem _kerusakan = widget.kerusakan;
+
+  /// True hanya setelah form ubah benar-benar menyimpan perubahan.
+  ///
+  /// Halaman ini punya `PopScope` yang selalu menutup lewat [_tutup]. Tanpa
+  /// bendera ini, keluar dari detail selalu mengembalikan laporan (non-null)
+  /// sehingga daftar menampilkan toast "Perubahan tersimpan" padahal tidak ada
+  /// yang diubah (permintaan client 29 Nov 2026).
+  bool _berubah = false;
   String? _toast;
   Timer? _toastTimer;
 
@@ -312,12 +320,13 @@ class _V2DetailKerusakanPageState extends State<V2DetailKerusakanPage> {
     if (!mounted || hasil == null) return;
     setState(() {
       _kerusakan = hasil;
+      _berubah = true;
       _toast = 'Perubahan tersimpan';
     });
     _scheduleToastDismiss();
   }
 
-  void _tutup() => Navigator.of(context).pop(_kerusakan);
+  void _tutup() => Navigator.of(context).pop(_berubah ? _kerusakan : null);
 
   @override
   Widget build(BuildContext context) {

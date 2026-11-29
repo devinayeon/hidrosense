@@ -1,9 +1,8 @@
-// Regresi: baris Estimasi harus membuka batch/meja yang diketuk, bukan data
-// contoh Meja A2. Dulu `_bukaEstimasi` selalu membuka `V2MejaDetailPage` dengan
-// `designMejaA2`/`designMejaA3`, jadi baris apa pun menampilkan Meja A2 contoh.
-//
-// Bukti gagal di kode lama: `V2PanenTabView` belum punya `onTapEstimasi`, dan
-// ketukan baris membuka halaman Detail meja contoh.
+// Regresi: baris Estimasi harus meneruskan batch/meja yang diketuk ke alur
+// nyata, bukan membawa data contoh Meja A2. Sejak 29 Nov 2026 ketukan kartu
+// diarahkan ke Detail tanaman; jatuh-ke-galeri (tanpa `onTapEstimasi`) kini
+// membuka `V2DetailTanamanPage` contoh, dan itu diuji di
+// `v2_panen_estimasi_group_test.dart`.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hidrosense_mobile/data/models/transfer_record.dart';
@@ -11,6 +10,7 @@ import 'package:hidrosense_mobile/views/v2/components/v2_panen_data.dart';
 import 'package:hidrosense_mobile/views/v2/connected/v2_panen_connected.dart';
 import 'package:hidrosense_mobile/views/v2/pages/v2_meja_detail_page.dart';
 import 'package:hidrosense_mobile/views/v2/pages/v2_panen_list_page.dart';
+import 'package:hidrosense_mobile/views/v2/widgets/v2_stock_item.dart';
 
 import 'support/harvest_fixture.dart';
 
@@ -44,7 +44,7 @@ Future<V2PanenEstimasi?> _ketuk(
     ),
   );
   await tester.pumpAndSettle();
-  await tester.tap(find.text('Meja B7'));
+  await tester.tap(find.byType(V2StockItem).first);
   await tester.pumpAndSettle();
   return diketuk;
 }
@@ -79,7 +79,7 @@ void main() {
     expect(
       estimasi.tableId,
       '1',
-      reason: 'tableId dipakai membuka Detail meja batch yang benar',
+      reason: 'tableId dipakai membuka Detail tanaman batch yang benar',
     );
   });
 }

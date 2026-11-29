@@ -276,24 +276,25 @@ class V2PanenConnectedTab extends ConsumerWidget {
 
   /// Ketuk baris Estimasi.
   ///
-  /// Baris siap panen membuka form "Catat panen" nyata dengan batch itu sudah
-  /// terpilih. Baris yang belum siap membuka Detail meja nyata tempat batch
-  /// ditanam — bukan `designMejaA2` contoh yang selalu menampilkan Meja A2.
+  /// Permintaan client 29 Nov 2026: ketukan kartu langsung membuka **Detail
+  /// tanaman** batch itu, bukan Detail meja. "Catat panen" tetap lewat tombol
+  /// footer.
   Future<void> _bukaEstimasi(
     BuildContext context,
     WidgetRef ref,
     V2PanenEstimasi item,
   ) async {
-    if (item.siapPanen) {
-      await _catatPanen(context, ref, <V2PanenEstimasi>[item]);
-      return;
-    }
     final tableId = item.tableId;
-    if (tableId == null) {
+    final transferId = item.transferId;
+    if (tableId == null || transferId == null) {
       _pesan(context, 'Batch ini belum tersinkron ke server.');
       return;
     }
-    await bukaDetailMeja(Navigator.of(context), tableId);
+    await bukaDetailTanaman(
+      Navigator.of(context),
+      tableId: tableId,
+      transferId: transferId,
+    );
   }
 
   Future<void> _bukaDetail(

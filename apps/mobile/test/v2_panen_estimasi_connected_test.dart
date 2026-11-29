@@ -1,11 +1,11 @@
-// Regresi: di alur nyata (tab Tanam → Panen → Estimasi), mengetuk baris
-// estimasi harus membuka data batch itu, bukan Detail meja contoh "Meja A2".
+// Regresi: di alur nyata (tab Tanam → Panen → Estimasi), mengetuk kartu
+// estimasi harus membuka **Detail tanaman** batch itu (permintaan client
+// 29 Nov 2026), bukan Detail meja — dan kartu dikelompokkan per meja.
 //
-// - Baris belum siap panen membuka Detail meja batch lewat `bukaDetailMeja`.
-// - Baris siap panen membuka form "Catat panen" nyata dengan batch terpilih.
-//
-// Bukti gagal di kode lama: `V2PanenConnectedTab` belum meneruskan
-// `onTapEstimasi`, sehingga ketukan jatuh ke `V2MejaDetailPage(designMejaA2)`.
+// Bukti gagal di kode lama: `V2PanenConnectedTab` meneruskan ketukan ke
+// `bukaDetailMeja` (baris belum siap) / form "Catat panen" (baris siap), dan
+// daftar estimasi belum dikelompokkan per meja.
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -16,11 +16,16 @@ import 'package:hidrosense_mobile/data/models/transfer_record.dart';
 import 'package:hidrosense_mobile/data/services/api_client.dart';
 import 'package:hidrosense_mobile/viewmodels/session_viewmodel.dart';
 import 'package:hidrosense_mobile/viewmodels/v2_sync_queue.dart';
+import 'package:hidrosense_mobile/views/v2/components/v2_detail_tanaman_skeleton.dart';
 import 'package:hidrosense_mobile/views/v2/connected/v2_meja_connected.dart';
 import 'package:hidrosense_mobile/views/v2/connected/v2_panen_connected.dart';
+import 'package:hidrosense_mobile/views/v2/pages/v2_detail_tanaman_page.dart';
+import 'package:hidrosense_mobile/views/v2/pages/v2_meja_detail_page.dart';
 import 'package:hidrosense_mobile/views/v2/widgets/v2_stock_item.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+
+import 'support/harvest_fixture.dart';
 
 http.Response _json(Object body) => http.Response(jsonEncode(body), 200);
 
@@ -50,7 +55,11 @@ const _user = SessionUser(
 );
 
 /// Batch di meja backend "1" (kode B7); [sisaHari] menentukan siap panen.
-Future<void> _pump(WidgetTester tester, {required int sisaHari}) async {
+Future<void> _pump(
+  WidgetTester tester, {
+  required int sisaHari,
+  Future<List<TransferRecord>>? transfersFuture,
+}) async {
   tester.view.physicalSize = const Size(390, 900);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -108,8 +117,16 @@ Future<void> _pump(WidgetTester tester, {required int sisaHari}) async {
             initialState: const SessionState(user: _user),
           ),
         ),
+        // Detail tanaman membaca batch dari provider ini; samakan dengan batch
+        // estimasi (id "9" di meja "1").
         v2AllTransfersProvider.overrideWith(
-          (ref) async => const <TransferRecord>[],
+          (ref) =>
+              transfersFuture ??
+              Future.value([
+                TransferRecord.fromJson(
+                  harvestTransferJson(id: '9', active: 30),
+                ),
+              ]),
         ),
         v2AllSowingsProvider.overrideWith(
           (ref) async => const <SowingRecord>[],
@@ -129,64 +146,90 @@ Future<void> _pump(WidgetTester tester, {required int sisaHari}) async {
 }
 
 void main() {
-  testWidgets('baris belum siap membuka Detail meja batch itu', (tester) async {
+  testWidgets('kartu estimasi dikelompokkan per meja', (tester) async {
     await _pump(tester, sisaHari: 20);
 
-    // Baris estimasi memakai kode meja nyata (Meja B7), bukan "Meja A2".
+    // Header kelompok memakai kode meja nyata (Meja B7), bukan "Meja A2".
     expect(find.text('Meja B7'), findsOneWidget);
     expect(find.text('Meja A2'), findsNothing);
-
-    await tester.tap(find.text('Meja B7'));
-    await tester.pumpAndSettle();
-
-    // Detail meja nyata batch terbuka: meja B7 dengan 30 tanaman terisi.
-    expect(find.text('Terisi 30'), findsOneWidget);
-    expect(
-      find.text('Meja A2'),
-      findsNothing,
-      reason: 'detail harus meja batch, bukan Meja A2 contoh',
-    );
   });
 
-  testWidgets('baris Estimasi memakai tanaman sebagai judul, meja sebagai subjudul', (
+  testWidgets('ketuk kartu estimasi belum siap membuka Detail tanaman', (
     tester,
   ) async {
     await _pump(tester, sisaHari: 20);
 
-    final baris = tester.widget<V2StockItem>(find.byType(V2StockItem).first);
-    // Permintaan client 29 Nov 2026: identitas baris adalah tanaman, meja turun
-    // jadi subjudul. Sebelumnya terbalik (judul meja, subjudul tanaman).
-    expect(baris.subtitle, 'Meja B7', reason: 'meja harus jadi subjudul');
+    await tester.tap(find.byType(V2StockItem).first);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(V2DetailTanamanPage), findsOneWidget);
+    expect(find.text('Detail tanaman'), findsOneWidget);
     expect(
-      baris.title,
-      isNot('Meja B7'),
-      reason: 'judul baris tidak boleh kode meja',
+      find.byType(V2MejaDetailPage),
+      findsNothing,
+      reason: 'ketukan kartu tidak lagi lewat Detail meja',
     );
     expect(
-      baris.title,
-      contains('30'),
-      reason: 'judul baris harus label tanaman beserta jumlahnya',
+      find.text('Meja A2'),
+      findsNothing,
+      reason: 'detail harus batch yang diketuk, bukan Meja A2 contoh',
     );
   });
 
-  testWidgets('baris siap panen membuka form Catat panen nyata', (
+  testWidgets('ketuk kartu estimasi siap panen juga membuka Detail tanaman', (
     tester,
   ) async {
     await _pump(tester, sisaHari: 0);
 
-    expect(find.text('Meja B7'), findsOneWidget);
-    await tester.tap(find.text('Meja B7'));
+    await tester.tap(find.byType(V2StockItem).first);
     await tester.pumpAndSettle();
 
-    // Form "Catat panen" nyata, batch yang diketuk langsung terpilih.
-    expect(find.text('Catat panen'), findsWidgets);
-    expect(find.text('Berat total (kg)'), findsOneWidget);
-    expect(find.textContaining('Meja B7'), findsOneWidget);
-    expect(find.textContaining('Pilih tanaman'), findsNothing);
+    expect(find.byType(V2DetailTanamanPage), findsOneWidget);
     expect(
-      find.textContaining('Meja A2'),
+      find.text('Berat total (kg)'),
       findsNothing,
-      reason: 'batch terpilih harus batch yang diketuk, bukan Meja A2 contoh',
+      reason: 'ketukan kartu bukan lagi shortcut form Catat panen',
     );
   });
+
+  testWidgets(
+    'baris Estimasi memakai tanaman sebagai judul yang berisi jumlah',
+    (tester) async {
+      await _pump(tester, sisaHari: 20);
+
+      final baris = tester.widget<V2StockItem>(find.byType(V2StockItem).first);
+      // Permintaan client 29 Nov 2026: identitas baris adalah tanaman; meja naik
+      // jadi header kelompok, jadi subjudul baris mengisi rincian batch.
+      expect(baris.title, contains('30'));
+      expect(
+        baris.subtitle,
+        isNot('Meja B7'),
+        reason: 'meja tidak diulang di subjudul karena sudah jadi header',
+      );
+    },
+  );
+
+  testWidgets(
+    'Detail tanaman menampilkan skeleton, bukan spinner, saat batch belum termuat',
+    (tester) async {
+      final tertunda = Completer<List<TransferRecord>>();
+      await _pump(tester, sisaHari: 20, transfersFuture: tertunda.future);
+
+      await tester.tap(find.byType(V2StockItem).first);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      expect(find.byType(V2DetailTanamanSkeleton), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(find.text('Detail tanaman'), findsOneWidget);
+
+      tertunda.complete([
+        TransferRecord.fromJson(harvestTransferJson(id: '9', active: 30)),
+      ]);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(V2DetailTanamanSkeleton), findsNothing);
+      expect(find.byType(V2DetailTanamanPage), findsOneWidget);
+    },
+  );
 }

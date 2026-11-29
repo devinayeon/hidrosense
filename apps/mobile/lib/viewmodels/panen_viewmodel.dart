@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
-import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../core/app_resume.dart';
 import '../core/business_date.dart';
 import '../core/uuid.dart';
 import '../data/models/harvest_draft.dart';
@@ -565,11 +565,10 @@ final panenViewModelProvider =
       }
 
       schedule();
-      final listener = AppLifecycleListener(
-        onResume: () {
-          vm.refresh();
-          schedule();
-        },
+      final listener = AppResumeRefresher(
+        clock: clock,
+        onResume: schedule,
+        onRefresh: vm.refresh,
       );
       ref.onDispose(() {
         timer?.cancel();

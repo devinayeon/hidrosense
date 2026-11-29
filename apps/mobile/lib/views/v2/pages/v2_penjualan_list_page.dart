@@ -17,7 +17,7 @@ import '../theme/v2_tokens.dart';
 import '../widgets/v2_action_bar.dart';
 import '../widgets/v2_app_bar.dart';
 import '../widgets/v2_banner.dart';
-import '../widgets/v2_button.dart';
+import '../widgets/v2_navigation_button.dart';
 import '../widgets/v2_error_state.dart';
 import '../widgets/v2_group_list.dart';
 import '../widgets/v2_icon.dart';
@@ -584,7 +584,9 @@ class _V2PenjualanListPageState extends State<V2PenjualanListPage> {
     return V2ActionBar(
       toast: _toast,
       toastTone: _offline ? V2ToastTone.info : V2ToastTone.success,
-      actions: [V2Button(label: 'Catat penjualan', onPressed: _openCreate)],
+      actions: [
+        V2NavigationButton(label: 'Catat penjualan', onPressed: _openCreate),
+      ],
     );
   }
 }

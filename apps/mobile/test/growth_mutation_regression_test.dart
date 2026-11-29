@@ -286,6 +286,15 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
       await tester.pump();
       expect(calls, 2);
+      // Laci notifikasi hanya `inactive` → `resumed`: tidak boleh memuat ulang.
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+      expect(calls, 2);
+      // Kembali dari latar sungguhan setelah lebih dari 60 detik: sekali muat.
+      now = DateTime.utc(2026, 10, 9, 17, 2);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);

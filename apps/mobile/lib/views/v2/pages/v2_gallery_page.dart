@@ -733,15 +733,6 @@ class V2GalleryPage extends StatelessWidget {
                         iconTone: V2ListItemIconTone.success,
                       ),
                       _FlowRow(
-                        icon: V2IconName.warning,
-                        title: 'Tandai selesai (5.28)',
-                        subtitle: 'Dialog destruktif sisa 80 benih',
-                        route: () => MaterialPageRoute<void>(
-                          builder: (_) => V2SemaianEditPage.tandaiSelesai(),
-                        ),
-                        iconTone: V2ListItemIconTone.warning,
-                      ),
-                      _FlowRow(
                         icon: V2IconName.sync,
                         title: 'Data sudah berubah (5.31)',
                         subtitle: 'Dialog muat ulang karena bentrok',

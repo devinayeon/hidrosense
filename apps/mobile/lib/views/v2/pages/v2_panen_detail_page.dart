@@ -12,6 +12,7 @@ import '../widgets/v2_action_bar.dart';
 import '../widgets/v2_app_bar.dart';
 import '../widgets/v2_badge.dart';
 import '../widgets/v2_button.dart';
+import '../widgets/v2_navigation_button.dart';
 import '../widgets/v2_summary_card.dart';
 import 'v2_panen_edit_page.dart';
 import 'v2_penjualan_form_page.dart';
@@ -114,9 +115,9 @@ class _V2PanenDetailPageState extends State<V2PanenDetailPage> {
   }
 
   Future<void> _ubah() async {
-    final updated = await Navigator.of(context).push<V2PanenItem>(
-      V2PanenEditPage.route(_item, onSubmit: widget.onUbah),
-    );
+    final updated = await Navigator.of(
+      context,
+    ).push<V2PanenItem>(V2PanenEditPage.route(_item, onSubmit: widget.onUbah));
     if (!mounted || updated == null) return;
     setState(() {
       _item = updated;
@@ -286,7 +287,10 @@ class _V2PanenDetailPageState extends State<V2PanenDetailPage> {
     return V2ActionBar(
       toast: _toast,
       actions: [
-        V2Button(label: 'Catat penjualan', onPressed: _catatPenjualan),
+        V2NavigationButton(
+          label: 'Catat penjualan',
+          onPressed: _catatPenjualan,
+        ),
         V2Button(label: 'Ubah', type: V2ButtonType.tertiary, onPressed: _ubah),
       ],
     );
@@ -399,7 +403,7 @@ class V2PanenSavedPage extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              V2Button(
+              V2NavigationButton(
                 label: 'Catat penjualan',
                 onPressed: onCatatPenjualan ?? () {},
               ),

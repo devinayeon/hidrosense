@@ -11,6 +11,7 @@ import '../widgets/v2_app_bar.dart';
 import '../widgets/v2_bottom_sheet.dart';
 import '../widgets/v2_button.dart';
 import '../widgets/v2_dialog.dart';
+import '../widgets/v2_navigation_button.dart';
 import '../widgets/v2_option_row.dart';
 import 'v2_detail_tanaman_page.dart';
 import 'v2_meja_form_page.dart';
@@ -431,7 +432,7 @@ class _V2MejaDetailPageState extends State<V2MejaDetailPage> {
       return V2ActionBar(
         toast: _toast,
         actions: [
-          V2Button(
+          V2NavigationButton(
             label: 'Catat panen',
             onPressed: widget.onCatatPanen ?? () {},
           ),

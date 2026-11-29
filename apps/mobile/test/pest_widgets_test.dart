@@ -530,4 +530,89 @@ void main() {
       },
     );
   });
+
+  group('stok obat pada rekomendasi', () {
+    testWidgets(
+      'judul obat teratas dan langkah rotasi yang cocok menampilkan stok',
+      (tester) async {
+        final r = rec(
+          extra: {
+            'rencana': {
+              'jumlah_kombinasi': 4,
+              'langkah': [
+                {
+                  'urutan': 1,
+                  'bahan_aktif': 'Imidakloprid',
+                  'kode_moa': '4A',
+                  'sisa_jatah': 2,
+                },
+                {
+                  'urutan': 2,
+                  'bahan_aktif': 'Perangkap',
+                  'kode_moa': null,
+                  'sisa_jatah': null,
+                },
+              ],
+            },
+          },
+        );
+        const stock = [
+          StockOption(
+            id: '2',
+            name: 'Imidakloprid 200 SL',
+            unit: 'ml',
+            katalogId: '15',
+            balance: '250',
+          ),
+          StockOption(
+            id: '3',
+            name: 'Spinosad 25 SC',
+            unit: 'botol',
+            katalogId: '10',
+            balance: '2',
+          ),
+        ];
+        await tester.pumpWidget(
+          host(RecommendationCard(recommendation: r, stock: stock)),
+        );
+
+        // Obat teratas: cocok lewat id_katalog obat ('10').
+        expect(find.text('Stok: 2 botol'), findsOneWidget);
+        // Urutan rotasi: cocok lewat nama bahan aktif.
+        expect(find.text('Stok: 250 ml'), findsOneWidget);
+        // Langkah tanpa barang inventaris tetap tampil tanpa klaim stok.
+        expect(find.textContaining('Perangkap'), findsOneWidget);
+        expect(find.text('Stok habis'), findsNothing);
+      },
+    );
+
+    testWidgets('tanpa stok tertaut tidak menampilkan info stok', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        host(RecommendationCard(recommendation: rec(), stock: const [])),
+      );
+      expect(find.textContaining('Stok:'), findsNothing);
+      expect(find.text('Stok habis'), findsNothing);
+    });
+
+    test('stok nol berlabel habis, saldo kosong tanpa label', () {
+      expect(
+        labelStokObat(
+          const StockOption(
+            id: '1',
+            name: 'X',
+            unit: 'botol',
+            katalogId: '10',
+            balance: '0.0',
+          ),
+        ),
+        'Stok habis',
+      );
+      expect(
+        labelStokObat(const StockOption(id: '1', name: 'X', unit: 'botol')),
+        '',
+      );
+    });
+  });
 }

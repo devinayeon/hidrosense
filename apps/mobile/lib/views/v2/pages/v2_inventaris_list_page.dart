@@ -16,6 +16,7 @@ import '../widgets/v2_button.dart';
 import '../widgets/v2_chip.dart';
 import '../widgets/v2_error_state.dart';
 import '../widgets/v2_group_list.dart';
+import '../widgets/v2_navigation_button.dart';
 import '../widgets/v2_option_row.dart';
 import '../widgets/v2_refresh_button.dart';
 import '../widgets/v2_select_field.dart';
@@ -382,7 +383,10 @@ class _V2InventarisTabViewState extends State<V2InventarisTabView> {
       toast: widget.toast,
       toastTone: widget.toastTone,
       actions: [
-        V2Button(label: 'Tambah barang', onPressed: widget.onAdd ?? () {}),
+        V2NavigationButton(
+          label: 'Tambah barang',
+          onPressed: widget.onAdd ?? () {},
+        ),
       ],
     );
   }
