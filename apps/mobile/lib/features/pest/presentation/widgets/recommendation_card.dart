@@ -4,7 +4,6 @@ import '../../../../views/v2/theme/v2_tokens.dart';
 import '../../../../views/v2/widgets/v2_button.dart';
 import '../../../../views/v2/widgets/v2_card.dart';
 import '../../data/pest_models.dart';
-import '../../data/stock_option.dart';
 import 'rotation_plan_view.dart';
 
 const List<String> _bulan = [
@@ -57,14 +56,10 @@ class RecommendationCard extends StatefulWidget {
     required this.recommendation,
     this.onAccept,
     this.onReject,
-    this.stock = const [],
     this.collapsible = false,
   });
 
   final PestRecommendation recommendation;
-
-  /// Stok obat di inventaris untuk menampilkan ketersediaan pada saran ini.
-  final List<StockOption> stock;
 
   /// Mengembalikan pesan galat, atau null bila berhasil.
   final Future<String?> Function()? onAccept;
@@ -84,20 +79,6 @@ class _RecommendationCardState extends State<RecommendationCard> {
   /// Spinner hanya muncul di tombol yang ditekan.
   bool? _running;
   late bool _expanded = !widget.collapsible;
-
-  /// Barang inventaris yang tertaut ke obat teratas; null bila tidak ada.
-  StockOption? get _stok =>
-      stokUntukKatalog(widget.stock, widget.recommendation.medicine.id);
-
-  /// Kalimat stok untuk judul obat teratas; null bila tidak ada info saldo.
-  String? get _stokLabel {
-    final o = _stok;
-    if (o == null) return null;
-    final label = labelStokObat(o);
-    return label.isEmpty ? null : label;
-  }
-
-  bool get _stokHabis => _stok?.habis ?? false;
 
   Future<void> _run(
     Future<String?> Function() action, {
@@ -155,23 +136,13 @@ class _RecommendationCardState extends State<RecommendationCard> {
           ],
           if (showDetail) ...[
             Text(m.activeIngredient, style: V2Type.h2),
-            if (_stokLabel != null) ...[
-              const SizedBox(height: V2Space.xs),
-              Text(
-                _stokLabel!,
-                style: V2Type.caption.copyWith(
-                  color: _stokHabis ? V2Colors.red700 : V2Colors.muted,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
             const SizedBox(height: V2Space.xs),
             Text(moaLine(m), style: V2Type.caption),
             const SizedBox(height: V2Space.md),
             Text(r.reason, style: V2Type.body),
             if (pending && r.plan != null && r.plan!.steps.length > 1) ...[
               const SizedBox(height: V2Space.md),
-              RotationPlanView(plan: r.plan!, stock: widget.stock),
+              RotationPlanView(plan: r.plan!),
             ],
             // Semua cara berkode MoA disemprotkan; NFT tidak boleh kemasukan cairan semprot.
             if (m.moaCode != null) ...[
