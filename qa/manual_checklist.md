@@ -446,3 +446,16 @@ yang dicatat dengan status apa adanya.
 | MC-FIX-82a | Chip "Urutkan" Panen tidak turun baris | Tab Tanam → Panen → Estimasi (layar sempit / teks sistem besar); lihat baris "Urutkan" | `FIXED di kode, belum diuji ulang di HP` — label "Urutkan" tetap di kiri dan chip "Terdekat panen"/"Nama meja" tetap satu baris; area chip digeser ke samping bila tidak muat, tidak lagi turun ke bawah |
 | MC-FIX-82b | Kartu "Siap pindah" hanya muncul saat ada semaian siap pindah | Beranda saat tidak ada semaian siap pindah; lalu saat ada | `FIXED di kode, belum diuji ulang di HP` — kartu hilang saat tidak ada; saat ada, ketukan membuka Tanam → Semaian dengan filter "Siap pindah" sudah terpilih |
 | MC-FIX-82c | Kartu "Siklus berjalan" menampilkan data meja dan HST | Beranda → lihat kartu biru "Siklus berjalan" | `FIXED di kode, belum diuji ulang di HP` — subjudul berisi terisi/lubang meja paling full (mis. "120/250"), cincin berlabel "HST" berisi HST tanaman paling lama di meja itu (bukan "hari lagi"/HSS dummy) |
+
+---
+
+> Sesi 20 (29 Nov 2026): kartu "Siklus berjalan" Beranda ke Detail meja dan
+> notifikasi yang benar-benar tampil di tray HP. Status **`FIXED di kode, belum
+> diuji ulang di HP`**. **Tidak** ada baris baru yang ditulis `PASS`.
+
+| Kode | Perbaikan | Langkah uji di HP | Status |
+|---|---|---|---|
+| MC-FIX-83a | Ketukan kartu "Siklus berjalan" membuka Detail meja | Beranda → ketuk kartu biru "Siklus berjalan" | `FIXED di kode, belum diuji ulang di HP` — yang terbuka **Detail meja** meja yang tertulis di kartu (bukan halaman contoh "Detail siklus"/2.7); tombol kembali kembali ke Beranda |
+| MC-FIX-83b | Tanpa meja aktif, kartu hero membuka daftar meja | Beranda pada akun yang belum punya meja aktif → ketuk kartu "Belum ada siklus" | `FIXED di kode, belum diuji ulang di HP` — pindah ke tab Tanam segmen Meja (daftar meja), bukan halaman siklus contoh |
+| MC-FIX-83c | Izin notifikasi diminta sekali setelah login nyata | Pasang aplikasi baru → login → lihat frame "Pengingat semai" (1.10) | `FIXED di kode, belum diuji ulang di HP` — halaman izin muncul sekali di Android; "Aktifkan" memunculkan dialog izin sistem, "Nanti" tidak menyapa lagi sampai pengaturan dibuka |
+| MC-FIX-83d | Pengingat muncul di tray notifikasi HP | Setelah izin diberikan, buka Beranda saat ada semaian HSS 15 / stok di bawah minimum; tutup aplikasi lalu lihat tray | `FIXED di kode, belum diuji ulang di HP` — notifikasi "Semaian HSS 15" dan/atau "Stok menipis" tampil di tray kanal "Pengingat"; baris yang sudah dibaca/selesai tidak menumpuk, dan memuat ulang tidak membuat notifikasi berbunyi ulang |

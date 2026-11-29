@@ -534,3 +534,29 @@ Status implementasi: `mcdocs/qa-sesi7-tasks.md`; permintaan backend:
   (`v2_employee_d36`, `v2_stock_refresh_after_accept`, `v2_pindah_stale_bug34`,
   `v2_tambah_tanaman_bug35`, `v2_panen_jual_bug42_43`, `v2_penjualan_d39`).
 - **Status:** FIXED di kode, belum diuji ulang di HP (MC-FIX-69a..j).
+
+## D-53 — Kartu hero Beranda ke Detail meja + notifikasi tray nyata (29 Nov 2026)
+- **Konteks:** client meminta ketukan kartu "Siklus berjalan" langsung ke Detail
+  meja (bukan halaman contoh 2.7), dan notifikasi supaya benar-benar tampil di
+  tray notifikasi HP.
+- **Keputusan hero:** `V2BerandaData.heroTableId` + `V2BerandaPage.onOpenHeroTable`;
+  Beranda tersambung mendorong `detailMejaRoute(tableId)` (pintu masuk bersama
+  BUG-39). Tanpa meja aktif → tab Tanam segmen Meja. Galeri/pratinjau tetap
+  membuka `V2CycleDetailPage` agar frame 2.7 masih bisa ditinjau.
+- **Keputusan notifikasi:** pengingat Beranda (Semaian HSS 15, Stok menipis)
+  dikirim lewat `LocalReminderNotifier` ke kanal Android `Pengingat`, id tetap
+  per baris (FNV-1a) dan `onlyAlertOnce`; baris yang sudah dibaca/selesai
+  dibatalkan. Kanal cuaca BMKG tidak diubah. Satu sumber daftar
+  (`v2BerandaNotifikasiProvider`) dipakai halaman 2.4 dan tray.
+- **Keputusan izin:** login nyata mengganti seluruh layar (`AppGate`), jadi
+  frame 1.10 tidak pernah tampil; Beranda meminta izin sekali di Android bila
+  belum diberikan/ditolak permanen dan belum pernah ditanya
+  (`LocalKvStore` `notifikasi/izin-diminta`). Dilewati di luar Android.
+  `V2NotificationPermissionPage` menerima `onContinue` agar jalur nyata kembali
+  ke Beranda, bukan `V2HomePage` contoh.
+- **Batas:** FE saja; tidak ada deep link dari notifikasi tray (ketukan membuka
+  aplikasi, belum tab tertentu). Uji tray nyata tetap butuh HP.
+- **Bukti:** `test/v2_beranda_hero_open_table_test.dart`,
+  `test/v2_reminder_system_notification_test.dart`; `flutter test` 1029 lulus;
+  uji baru tidak bisa dikompilasi di `HEAD` `4439da2`.
+- **Status:** FIXED di kode, belum diuji ulang di HP (MC-FIX-83a..d).

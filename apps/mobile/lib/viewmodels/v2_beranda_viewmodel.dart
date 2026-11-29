@@ -31,6 +31,7 @@ class V2BerandaData {
     this.heroSubtitle = 'Mulai dari semai benih',
     this.heroValue = 0,
     this.heroTotal = v2BerandaUmurPanenHst,
+    this.heroTableId,
     this.weatherTitle,
     this.weatherSubtitle,
   });
@@ -66,6 +67,12 @@ class V2BerandaData {
 
   /// Total hari siklus dalam HST (umur panen, bawaan 45).
   final int heroTotal;
+
+  /// Id meja yang ditampilkan kartu hero; null saat belum ada meja aktif.
+  ///
+  /// Dipakai Beranda tersambung untuk membuka Detail meja saat kartu diketuk
+  /// (permintaan client 29 Nov 2026), menggantikan halaman contoh 2.7.
+  final String? heroTableId;
 
   /// Judul kartu cuaca, mis. `Berawan, 29°C`. Null saat cuaca tak tersedia.
   final String? weatherTitle;
@@ -122,14 +129,17 @@ final v2BerandaDataProvider = Provider.autoDispose<V2BerandaData>((ref) {
   final String heroTitle;
   final String heroSubtitle;
   final int heroValue;
+  final String? heroTableId;
   if (heroTable != null) {
     heroTitle = heroTable.displayName;
     heroSubtitle = '${heroTable.activePlants}/${heroTable.holeCount}';
     heroValue = v2HstTerlamaDari(transfers, heroTable.id);
+    heroTableId = heroTable.id;
   } else {
     heroTitle = 'Belum ada siklus';
     heroSubtitle = 'Mulai dari semai benih';
     heroValue = 0;
+    heroTableId = null;
   }
 
   return V2BerandaData(
@@ -143,6 +153,7 @@ final v2BerandaDataProvider = Provider.autoDispose<V2BerandaData>((ref) {
     heroSubtitle: heroSubtitle,
     heroValue: heroValue,
     heroTotal: v2BerandaUmurPanenHst,
+    heroTableId: heroTableId,
     weatherTitle: _weatherTitle(weather.data),
     weatherSubtitle: _weatherSubtitle(weather.data),
   );

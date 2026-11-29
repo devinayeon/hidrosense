@@ -30,6 +30,20 @@ abstract final class NotificationPermissionService {
     }
   }
 
+  /// True bila sistem tidak akan menampilkan dialog izin lagi.
+  ///
+  /// Dipakai Beranda sebelum menyapa izin: pengguna yang sudah menolak
+  /// permanen diarahkan lewat pengaturan (frame 11.3), bukan disapa berulang.
+  static Future<bool> isPermanentlyDenied() async {
+    if (!await _isSupported()) return false;
+    try {
+      final status = await Permission.notification.status;
+      return status.isPermanentlyDenied;
+    } on Exception {
+      return false;
+    }
+  }
+
   /// Buka pengaturan notifikasi aplikasi di sistem.
   static Future<void> openSettings() async {
     if (!await _isSupported()) return;
@@ -47,11 +61,14 @@ abstract final class NotificationPermissionService {
 
   /// Plugin native hanya ada di Android/iOS. Di platform lain seluruh
   /// pemanggilan dilewati agar tidak melempar `MissingPluginException`.
+  ///
+  /// `catch (_)`: selain plugin yang tidak ada, pengujian unit tanpa binding
+  /// Flutter melempar `Error` (bukan `Exception`) saat kanal dipanggil.
   static Future<bool> _isSupported() async {
     try {
       await Permission.notification.status;
       return true;
-    } on Exception {
+    } catch (_) {
       return false;
     }
   }
