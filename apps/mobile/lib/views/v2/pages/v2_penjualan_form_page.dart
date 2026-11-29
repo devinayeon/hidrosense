@@ -600,31 +600,23 @@ class _V2PenjualanFormPageState extends State<V2PenjualanFormPage> {
     await showV2BottomSheet<void>(
       context,
       child: StatefulBuilder(
-        builder: (sheetContext, setSheet) => V2BottomSheet(
+        builder: (sheetContext, setSheet) => V2PilihSheet(
           title: 'Pilih panen',
           actions: V2Button(
             label: 'Pilih',
             onPressed: () => Navigator.of(sheetContext).pop(),
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              for (var index = 0; index < options.length; index++) ...[
-                // Komponen `Sheet/Pilih` merapatkan baris pilihan 16.
-                if (index > 0) const SizedBox(height: V2Space.lg),
-                V2OptionRow(
-                  label: options[index].label,
-                  state: !options[index].tersedia
-                      ? V2OptionState.disabled
-                      : _samePanen(options[index], picked)
-                      ? V2OptionState.selected
-                      : V2OptionState.normal,
-                  onTap: options[index].tersedia
-                      ? () => setSheet(() => picked = options[index])
-                      : null,
-                ),
-              ],
-            ],
+          itemCount: options.length,
+          itemBuilder: (_, index) => V2OptionRow(
+            label: options[index].label,
+            state: !options[index].tersedia
+                ? V2OptionState.disabled
+                : _samePanen(options[index], picked)
+                ? V2OptionState.selected
+                : V2OptionState.normal,
+            onTap: options[index].tersedia
+                ? () => setSheet(() => picked = options[index])
+                : null,
           ),
         ),
       ),

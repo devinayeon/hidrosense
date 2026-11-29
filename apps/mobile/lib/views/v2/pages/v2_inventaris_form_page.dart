@@ -443,25 +443,19 @@ class _V2InventarisFormPageState extends State<V2InventarisFormPage> {
     final result = await showV2BottomSheet<V2ObatPilihan>(
       context,
       child: StatefulBuilder(
-        builder: (sheetContext, setSheet) => V2BottomSheet(
+        builder: (sheetContext, setSheet) => V2PilihSheet(
           title: 'Pilih obat',
           actions: V2Button(
             label: 'Pilih',
             onPressed: () => Navigator.of(sheetContext).pop(draft),
           ),
-          child: Column(
-            children: [
-              for (var index = 0; index < pilihan.length; index++) ...[
-                if (index > 0) const SizedBox(height: V2Space.lg),
-                V2OptionRow(
-                  label: pilihan[index].nama,
-                  state: draft.id == pilihan[index].id
-                      ? V2OptionState.selected
-                      : V2OptionState.normal,
-                  onTap: () => setSheet(() => draft = pilihan[index]),
-                ),
-              ],
-            ],
+          itemCount: pilihan.length,
+          itemBuilder: (_, index) => V2OptionRow(
+            label: pilihan[index].nama,
+            state: draft.id == pilihan[index].id
+                ? V2OptionState.selected
+                : V2OptionState.normal,
+            onTap: () => setSheet(() => draft = pilihan[index]),
           ),
         ),
       ),

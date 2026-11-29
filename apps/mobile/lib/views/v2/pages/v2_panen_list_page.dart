@@ -232,8 +232,10 @@ class _V2PanenTabViewState extends State<V2PanenTabView> {
       children: [
         for (final item in _estimasi)
           V2StockItem(
-            title: item.meja,
-            subtitle: item.labelTanaman,
+            // Tanaman yang jadi identitas baris; meja turun jadi subjudul
+            // (permintaan client 29 Nov 2026).
+            title: item.labelTanaman,
+            subtitle: item.meja,
             quantity: item.labelHari,
             badge: item.siapPanen
                 ? const V2Badge(

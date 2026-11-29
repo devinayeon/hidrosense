@@ -392,3 +392,16 @@ yang dicatat dengan status apa adanya.
 | MC-FIX-78b | Daftar Panen cepat saat pindah segmen | Tab Tanam → Panen → Semaian/Meja → Panen lagi (jaringan lambat, riwayat panjang) | `FIXED di kode, belum diuji ulang di HP` — daftar Panen tidak memuat ulang dari server tiap kembali; tarik-turun/tombol muat ulang tetap menyegarkan |
 | MC-FIX-78c | Ketuk baris Estimasi membuka batch yang benar | Tab Tanam → Panen → Estimasi → ketuk satu baris (belum siap dan siap panen) | `FIXED di kode, belum diuji ulang di HP` — baris belum siap membuka Detail meja batch itu (bukan Meja A2 contoh); baris siap membuka form "Catat panen" dengan batch itu terpilih |
 | MC-FIX-78d | Terjual/sisa detail panen ikut berubah | Detail panen → Catat penjualan → simpan; lihat kartu panen tanpa keluar halaman | `FIXED di kode, belum diuji ulang di HP` — "Terjual"/"Sisa" ikut berubah; tetap benar walau daftar panen sempat gagal dimuat (dihitung dari daftar penjualan) |
+
+---
+
+> Sesi 16 (29 Nov 2026): perbaikan Panen loading, baris Estimasi, cache
+> Perawatan, dan sheet pilih dari uji manual client. Status **`FIXED di kode,
+> belum diuji ulang di HP`**. **Tidak** ada baris baru yang ditulis `PASS`.
+
+| Kode | Perbaikan | Langkah uji di HP | Status |
+|---|---|---|---|
+| MC-FIX-79a | Panen langsung tampil, bukan loading lebih dulu | Tab Tanam → Panen (jaringan lambat, riwayat panjang); lalu pindah Semaian/Meja dan kembali ke Panen | `FIXED di kode, belum diuji ulang di HP` — daftar estimasi/riwayat Panen langsung tampil tanpa keadaan memuat, sama seperti Meja/Semaian; tarik-turun tetap menyegarkan |
+| MC-FIX-79b | Baris Estimasi: tanaman jadi judul, meja jadi subjudul | Tab Tanam → Panen → Estimasi; lihat tiap baris | `FIXED di kode, belum diuji ulang di HP` — judul berisi tanaman + jumlah (mis. "Romaine, 40"), subjudul berisi meja (mis. "Meja A2") |
+| MC-FIX-79c | Perawatan tidak memuat ulang saat kembali | Perawatan → tunggu data tampil → pindah ke menu lain → kembali ke Perawatan | `FIXED di kode, belum diuji ulang di HP` — daftar rusak & pindaian langsung tampil dari cache, tidak ada spinner muat ulang; tarik-turun/muat ulang manual tetap bekerja |
+| MC-FIX-79d | Sheet "Pilih obat" bisa digulir, tombol terlihat | Stok → Tambah barang → pilih jenis Obat → ketuk kolom Obat | `FIXED di kode, belum diuji ulang di HP` — daftar obat digulir sampai bawah, tombol "Pilih" selalu terlihat di layar; pilihan terpakai di kolom Obat |

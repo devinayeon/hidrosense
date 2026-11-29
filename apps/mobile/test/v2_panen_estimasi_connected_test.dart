@@ -18,6 +18,7 @@ import 'package:hidrosense_mobile/viewmodels/session_viewmodel.dart';
 import 'package:hidrosense_mobile/viewmodels/v2_sync_queue.dart';
 import 'package:hidrosense_mobile/views/v2/connected/v2_meja_connected.dart';
 import 'package:hidrosense_mobile/views/v2/connected/v2_panen_connected.dart';
+import 'package:hidrosense_mobile/views/v2/widgets/v2_stock_item.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
@@ -144,6 +145,27 @@ void main() {
       find.text('Meja A2'),
       findsNothing,
       reason: 'detail harus meja batch, bukan Meja A2 contoh',
+    );
+  });
+
+  testWidgets('baris Estimasi memakai tanaman sebagai judul, meja sebagai subjudul', (
+    tester,
+  ) async {
+    await _pump(tester, sisaHari: 20);
+
+    final baris = tester.widget<V2StockItem>(find.byType(V2StockItem).first);
+    // Permintaan client 29 Nov 2026: identitas baris adalah tanaman, meja turun
+    // jadi subjudul. Sebelumnya terbalik (judul meja, subjudul tanaman).
+    expect(baris.subtitle, 'Meja B7', reason: 'meja harus jadi subjudul');
+    expect(
+      baris.title,
+      isNot('Meja B7'),
+      reason: 'judul baris tidak boleh kode meja',
+    );
+    expect(
+      baris.title,
+      contains('30'),
+      reason: 'judul baris harus label tanaman beserta jumlahnya',
     );
   });
 
