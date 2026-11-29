@@ -81,12 +81,13 @@ class V2BerandaPage extends StatefulWidget {
     this.role = V2BerandaRole.petani,
     this.state = V2BerandaState.ready,
     this.siapPindahSubtitle = '1 semaian, HSS 17',
+    this.siapPindahCount = 1,
     this.lowStock = '2',
     this.filledHoles = '400',
     this.heroTitle = _tableName,
-    this.heroSubtitle = '37 hari lagi',
+    this.heroSubtitle = '23/60',
     this.heroValue = 23,
-    this.heroTotal = 60,
+    this.heroTotal = 45,
     this.weatherTitle = 'Berawan, 29°C',
     this.weatherSubtitle = 'Hujan 14.00',
     this.initialEmployees = designEmployees,
@@ -149,12 +150,13 @@ class V2BerandaPage extends StatefulWidget {
        rawatTab = null,
        state = V2BerandaState.loading,
        siapPindahSubtitle = '1 semaian, HSS 17',
+       siapPindahCount = 1,
        lowStock = '2',
        filledHoles = '400',
        heroTitle = _tableName,
-       heroSubtitle = '37 hari lagi',
+       heroSubtitle = '23/60',
        heroValue = 23,
-       heroTotal = 60,
+       heroTotal = 45,
        onSiapPindah = null,
        onOpenCycleTable = null,
        weatherTitle = 'Berawan, 29°C',
@@ -194,12 +196,13 @@ class V2BerandaPage extends StatefulWidget {
        rawatTab = null,
        state = V2BerandaState.offline,
        siapPindahSubtitle = '2 semaian, HSS 15',
+       siapPindahCount = 2,
        lowStock = '3',
        filledHoles = '184',
        heroTitle = _tableName,
-       heroSubtitle = '37 hari lagi',
+       heroSubtitle = '23/60',
        heroValue = 23,
-       heroTotal = 60,
+       heroTotal = 45,
        onSiapPindah = null,
        onOpenCycleTable = null,
        weatherTitle = 'Berawan, 29°C',
@@ -239,12 +242,13 @@ class V2BerandaPage extends StatefulWidget {
        rawatTab = null,
        state = V2BerandaState.weatherUnavailable,
        siapPindahSubtitle = '2 semaian, HSS 15',
+       siapPindahCount = 2,
        lowStock = '3',
        filledHoles = '184',
        heroTitle = _tableName,
-       heroSubtitle = '37 hari lagi',
+       heroSubtitle = '23/60',
        heroValue = 23,
-       heroTotal = 60,
+       heroTotal = 45,
        onSiapPindah = null,
        onOpenCycleTable = null,
        weatherTitle = 'Berawan, 29°C',
@@ -261,6 +265,11 @@ class V2BerandaPage extends StatefulWidget {
   final V2BerandaRole role;
   final V2BerandaState state;
   final String siapPindahSubtitle;
+
+  /// Jumlah semaian siap pindah; 0 menyembunyikan kartu "Siap pindah"
+  /// (permintaan client 29 Nov 2026). Bawaan 1 untuk galeri.
+  final int siapPindahCount;
+
   final String lowStock;
   final String filledHoles;
   final String heroTitle;
@@ -309,10 +318,18 @@ class V2BerandaPage extends StatefulWidget {
   /// Versi tab Tanam yang bisa dibuka langsung ke segmen tertentu (0 Semaian,
   /// 1 Meja, 2 Panen). Dipakai kartu "Lubang terisi" membuka Tanam → Meja.
   ///
+  /// [semaianStatus] meneruskan saringan segmen Semaian yang harus terpilih
+  /// (0 Semua, 1 Siap pindah, 2 Selesai) supaya kartu "Siap pindah" membuka
+  /// daftar dengan filter itu langsung aktif (permintaan client 29 Nov 2026).
+  ///
   /// [onOpenSemaian] diberikan ke halaman turunan supaya tombol "Lihat semaian"
   /// bisa kembali ke dashboard lalu membuka segmen Semaian, tanpa menumpuk
   /// route baru di atas shell (BUG-FE navigasi).
-  final Widget Function(int segmen, VoidCallback onOpenSemaian)?
+  final Widget Function(
+    int segmen,
+    int semaianStatus,
+    VoidCallback onOpenSemaian,
+  )?
   tanamTabBuilder;
 
   /// Isi tab Stok versi backend; menerima jenis dan indeks keadaan terpilih
@@ -386,6 +403,10 @@ class _V2BerandaPageState extends State<V2BerandaPage> {
   /// Segmen awal tab Tanam saat dibuka lewat kartu "Lubang terisi" (1 = Meja).
   int _tanamSegmen = 0;
 
+  /// Saringan awal segmen Semaian saat dibuka lewat kartu "Siap pindah"
+  /// (1 = Siap pindah). 0 = Semua.
+  int _semaianStatus = 0;
+
   @override
   void dispose() {
     _rawatToastTimer?.cancel();
@@ -424,7 +445,10 @@ class _V2BerandaPageState extends State<V2BerandaPage> {
         _activeTab = index;
         // Ketukan langsung ke tab Tanam selalu mulai dari Semaian, bukan
         // segmen Meja yang dipakai kartu "Lubang terisi" sebelumnya (BUG-25).
-        if (index == v2TanamTabIndex) _tanamSegmen = 0;
+        if (index == v2TanamTabIndex) {
+          _tanamSegmen = 0;
+          _semaianStatus = 0;
+        }
         // Ketukan langsung ke tab Stok menampilkan semua barang lagi, bukan
         // saringan "Benih + Menipis" yang dipakai kartu Beranda.
         if (index == v2StokTabIndex) _resetStokFilter();
@@ -461,6 +485,17 @@ class _V2BerandaPageState extends State<V2BerandaPage> {
     setState(() {
       _activeTab = v2TanamTabIndex;
       _tanamSegmen = 1;
+      _semaianStatus = 0;
+    });
+  }
+
+  /// Membuka tab Tanam bagian Semaian dengan filter "Siap pindah" aktif saat
+  /// kartu "Siap pindah" ditekan (permintaan client 29 Nov 2026).
+  void _openSiapPindah() {
+    setState(() {
+      _activeTab = v2TanamTabIndex;
+      _tanamSegmen = 0;
+      _semaianStatus = 1;
     });
   }
 
@@ -472,6 +507,7 @@ class _V2BerandaPageState extends State<V2BerandaPage> {
     setState(() {
       _activeTab = v2TanamTabIndex;
       _tanamSegmen = 0;
+      _semaianStatus = 0;
     });
   }
 
@@ -671,10 +707,11 @@ class _V2BerandaPageState extends State<V2BerandaPage> {
                       )
                     : tanam
                     ? KeyedSubtree(
-                        key: ValueKey('tanam-$_tanamSegmen'),
+                        key: ValueKey('tanam-$_tanamSegmen-$_semaianStatus'),
                         child:
                             widget.tanamTabBuilder?.call(
                               _tanamSegmen,
+                              _semaianStatus,
                               _openSemaianTab,
                             ) ??
                             widget.tanamTab ??
@@ -768,27 +805,31 @@ class _V2BerandaPageState extends State<V2BerandaPage> {
           onTap: _openCycle,
         ),
         const SizedBox(height: V2Space.lg),
-        V2ListItem(
-          icon: V2IconName.sprout,
-          title: 'Siap pindah',
-          subtitle: widget.siapPindahSubtitle,
-          onTap: () {
-            if (widget.onSiapPindah != null) {
-              widget.onSiapPindah!();
-              return;
-            }
-            if (widget.tanamTab != null) {
-              setState(() => _activeTab = v2TanamTabIndex);
-              return;
-            }
-            Navigator.of(context).push(
-              MaterialPageRoute<V2SemaianItem>(
-                builder: (_) => V2SemaianDetailPage.siapPindah(),
-              ),
-            );
-          },
-        ),
-        const SizedBox(height: V2Space.lg),
+        // Kartu hanya muncul saat ada semaian siap pindah (permintaan client
+        // 29 Nov 2026); 0 berarti tidak ada yang perlu ditindak.
+        if (widget.siapPindahCount > 0) ...[
+          V2ListItem(
+            icon: V2IconName.sprout,
+            title: 'Siap pindah',
+            subtitle: widget.siapPindahSubtitle,
+            onTap: () {
+              if (widget.onSiapPindah != null) {
+                widget.onSiapPindah!();
+                return;
+              }
+              if (widget.tanamTabBuilder != null || widget.tanamTab != null) {
+                _openSiapPindah();
+                return;
+              }
+              Navigator.of(context).push(
+                MaterialPageRoute<V2SemaianItem>(
+                  builder: (_) => V2SemaianDetailPage.siapPindah(),
+                ),
+              );
+            },
+          ),
+          const SizedBox(height: V2Space.lg),
+        ],
         V2BerandaStats(
           lowStock: widget.lowStock,
           filledHoles: widget.filledHoles,

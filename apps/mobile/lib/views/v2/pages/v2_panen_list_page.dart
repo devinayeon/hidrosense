@@ -277,19 +277,33 @@ class _V2PanenTabViewState extends State<V2PanenTabView> {
   }
 
   /// Pengurut daftar estimasi: terdekat panen (bawaan) atau per nama meja.
+  ///
+  /// Label "Urutkan" tetap di kiri, chip pengurut menggulir horizontal di
+  /// sebelah kanannya sehingga tidak pernah turun baris saat layar sempit
+  /// (permintaan client 29 Nov 2026).
   Widget _pengurut() {
-    return Wrap(
-      spacing: V2Space.sm,
-      runSpacing: V2Space.sm,
-      crossAxisAlignment: WrapCrossAlignment.center,
+    final urutan = V2UrutEstimasi.values;
+    return Row(
       children: [
         Text('Urutkan', style: V2Type.label.copyWith(color: V2Colors.muted)),
-        for (final urutan in V2UrutEstimasi.values)
-          V2Chip(
-            label: labelUrutEstimasi(urutan),
-            selected: _urut == urutan,
-            onTap: () => setState(() => _urut = urutan),
+        const SizedBox(width: V2Space.md),
+        Expanded(
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                for (var index = 0; index < urutan.length; index++) ...[
+                  if (index > 0) const SizedBox(width: V2Space.sm),
+                  V2Chip(
+                    label: labelUrutEstimasi(urutan[index]),
+                    selected: _urut == urutan[index],
+                    onTap: () => setState(() => _urut = urutan[index]),
+                  ),
+                ],
+              ],
+            ),
           ),
+        ),
       ],
     );
   }

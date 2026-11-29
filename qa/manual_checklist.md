@@ -434,3 +434,15 @@ yang dicatat dengan status apa adanya.
 | MC-FIX-81c | Ubah semaian tanpa isian status | Tab Tanam → Semaian → ketuk satu semaian → Ubah; lihat isian | `FIXED di kode, belum diuji ulang di HP` — tidak ada kolom "Status" dan tidak ada pilihan "Selesai"; menyimpan hanya mengubah jumlah benih & keterangan |
 | MC-FIX-81d | Stok obat tampil saat memilih obat yang dipotong | Rawat → Foto tanaman → pindai daun → Simpan dan minta saran obat → Terima; buka pilihan "Potong dari stok (opsional)" | `FIXED di kode, belum diuji ulang di HP` — tiap pilihan obat/nutrisi menampilkan "Stok: ..." (atau "Stok habis") di bawah namanya; setelah dipilih, saldo yang sama muncul di bawah isian jumlah |
 | MC-FIX-81e | Detail tanaman dari dashboard Panen memakai skeleton | Tab Tanam → Panen → Estimasi → ketuk satu kartu (jaringan lambat) | `FIXED di kode, belum diuji ulang di HP` — saat data batch belum termuat tampil kerangka halaman (bukan spinner berputar); setelah data tiba tampil Detail tanaman |
+
+---
+
+> Sesi 19 (29 Nov 2026): filter urutkan Panen, kartu "Siap pindah", dan kartu
+> siklus HST di Beranda dari uji manual client. Status **`FIXED di kode, belum
+> diuji ulang di HP`**. **Tidak** ada baris baru yang ditulis `PASS`.
+
+| Kode | Perbaikan | Langkah uji di HP | Status |
+|---|---|---|---|
+| MC-FIX-82a | Chip "Urutkan" Panen tidak turun baris | Tab Tanam → Panen → Estimasi (layar sempit / teks sistem besar); lihat baris "Urutkan" | `FIXED di kode, belum diuji ulang di HP` — label "Urutkan" tetap di kiri dan chip "Terdekat panen"/"Nama meja" tetap satu baris; area chip digeser ke samping bila tidak muat, tidak lagi turun ke bawah |
+| MC-FIX-82b | Kartu "Siap pindah" hanya muncul saat ada semaian siap pindah | Beranda saat tidak ada semaian siap pindah; lalu saat ada | `FIXED di kode, belum diuji ulang di HP` — kartu hilang saat tidak ada; saat ada, ketukan membuka Tanam → Semaian dengan filter "Siap pindah" sudah terpilih |
+| MC-FIX-82c | Kartu "Siklus berjalan" menampilkan data meja dan HST | Beranda → lihat kartu biru "Siklus berjalan" | `FIXED di kode, belum diuji ulang di HP` — subjudul berisi terisi/lubang meja paling full (mis. "120/250"), cincin berlabel "HST" berisi HST tanaman paling lama di meja itu (bukan "hari lagi"/HSS dummy) |

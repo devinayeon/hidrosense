@@ -110,6 +110,10 @@ void main() {
       lessThan(tester.getTopLeft(find.text('Meja A2')).dy),
     );
 
+    // Chip pengurut menggulir horizontal (tidak lagi turun baris), jadi geser
+    // dulu "Nama meja" ke dalam layar sebelum ditekan.
+    await tester.ensureVisible(find.text('Nama meja'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Nama meja'));
     await tester.pumpAndSettle();
 

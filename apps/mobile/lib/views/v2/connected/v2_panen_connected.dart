@@ -15,6 +15,7 @@ import '../../../viewmodels/connected_table_viewmodel.dart';
 import '../../../viewmodels/panen_viewmodel.dart';
 import '../../../viewmodels/penjualan_viewmodel.dart';
 import '../../../viewmodels/v2_penjualan_store.dart';
+import '../../../viewmodels/v2_transfers_viewmodel.dart';
 import '../components/v2_panen_data.dart';
 import '../components/v2_penjualan_data.dart';
 import '../pages/v2_panen_detail_page.dart';

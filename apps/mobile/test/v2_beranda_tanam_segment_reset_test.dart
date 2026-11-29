@@ -18,7 +18,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: V2BerandaPage(
-          tanamTabBuilder: (s, _) {
+          tanamTabBuilder: (s, _, _) {
             segmen.add(s);
             return Center(child: Text('segmen:$s'));
           },

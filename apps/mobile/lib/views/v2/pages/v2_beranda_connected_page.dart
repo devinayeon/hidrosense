@@ -200,6 +200,7 @@ class _V2BerandaConnectedPageState
       role: widget.role,
       state: state,
       siapPindahSubtitle: data.readySeedlingSubtitle,
+      siapPindahCount: data.readySeedlingCount,
       lowStock: data.lowStockCount,
       filledHoles: data.filledHoles,
       // Selama cuaca dimuat tidak ada angka karangan; teks contoh hanya milik galeri.
@@ -217,11 +218,13 @@ class _V2BerandaConnectedPageState
         final V2PenjualanRepairer repairer => repairer,
         _ => null,
       },
-      tanamTabBuilder: (segmen, onOpenSemaian) => V2TanamConnectedTab(
-        initialSegmen: segmen,
-        onOpenSemaian: onOpenSemaian,
-        key: ValueKey(segmen),
-      ),
+      tanamTabBuilder: (segmen, semaianStatus, onOpenSemaian) =>
+          V2TanamConnectedTab(
+            initialSegmen: segmen,
+            initialSemaianStatus: semaianStatus,
+            onOpenSemaian: onOpenSemaian,
+            key: ValueKey('$segmen-$semaianStatus'),
+          ),
       stokTabBuilder: (jenis, status) => V2InventarisConnectedTab(
         key: ValueKey('stok-${jenis?.name}-$status'),
         initialJenis: jenis,

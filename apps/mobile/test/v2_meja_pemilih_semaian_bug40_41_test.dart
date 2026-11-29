@@ -22,6 +22,7 @@ import 'package:hidrosense_mobile/data/services/api_client.dart';
 import 'package:hidrosense_mobile/data/services/inventory_cache.dart';
 import 'package:hidrosense_mobile/viewmodels/connected_inventory_viewmodel.dart';
 import 'package:hidrosense_mobile/viewmodels/session_viewmodel.dart';
+import 'package:hidrosense_mobile/viewmodels/v2_transfers_viewmodel.dart';
 import 'package:hidrosense_mobile/views/v2/components/v2_semaian_row.dart';
 import 'package:hidrosense_mobile/views/v2/connected/v2_meja_connected.dart';
 import 'package:hidrosense_mobile/views/v2/connected/v2_semaian_connected.dart';
