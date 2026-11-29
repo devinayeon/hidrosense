@@ -9,6 +9,7 @@ import '../widgets/v2_app_bar.dart';
 import '../widgets/v2_button.dart';
 import '../widgets/v2_dialog.dart';
 import '../widgets/v2_text_field.dart';
+import '../widgets/v2_top_toast.dart';
 
 /// Form akun pegawai: frame 3.7 (tambah), 3.8 (validasi), 3.12 (ubah),
 /// 3.9 (konfirmasi buang perubahan), dan 3.13 (data sudah berubah).
@@ -180,9 +181,12 @@ class _V2EmployeeFormPageState extends State<V2EmployeeFormPage> {
         _usernameError != null &&
         _username.text.trim().isNotEmpty &&
         !widget.takenUsernames.contains(_username.text.trim().toLowerCase());
-    final sandi = _passwordError != null && _passwordProblem(_password.text) == null;
-    final telp = _phoneError != null && phoneProblem(_phone.text.trim()) == null;
-    final alamat = _addressError != null && addressProblem(_address.text.trim()) == null;
+    final sandi =
+        _passwordError != null && _passwordProblem(_password.text) == null;
+    final telp =
+        _phoneError != null && phoneProblem(_phone.text.trim()) == null;
+    final alamat =
+        _addressError != null && addressProblem(_address.text.trim()) == null;
     if (_dirty && !nama && !pengguna && !sandi && !telp && !alamat) return;
     setState(() {
       _dirty = true;
@@ -364,9 +368,7 @@ class _V2EmployeeFormPageState extends State<V2EmployeeFormPage> {
         );
         return;
       }
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(error.message)));
+      showV2ErrorToast(context, error.message);
     }
   }
 
@@ -384,12 +386,7 @@ class _V2EmployeeFormPageState extends State<V2EmployeeFormPage> {
           backgroundColor: V2Colors.canvas,
           bottomNavigationBar: V2AkunActionBar(
             safeBottom: true,
-            actions: [
-              V2Button(
-                label: 'Simpan',
-                onPressed: _save,
-              ),
-            ],
+            actions: [V2Button(label: 'Simpan', onPressed: _save)],
           ),
           body: SafeArea(
             bottom: false,

@@ -55,7 +55,7 @@ void main() {
     expect(find.text('Tambah barang'), findsOneWidget);
   });
 
-  testWidgets('stok minimum harus kurang dari stok awal saat menambah', (
+  testWidgets('stok minimum melebihi stok awal ditolak saat menambah', (
     tester,
   ) async {
     V2InventarisItem? tersimpan;
@@ -76,14 +76,14 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      find.text('Stok minimum harus kurang dari stok awal.'),
+      find.text('Stok minimum tidak boleh lebih dari stok awal.'),
       findsOneWidget,
     );
     expect(tersimpan, isNull);
     expect(find.text('Tambah barang'), findsOneWidget);
   });
 
-  testWidgets('stok minimum sama dengan stok awal ditolak', (tester) async {
+  testWidgets('stok minimum sama dengan stok awal diterima', (tester) async {
     V2InventarisItem? tersimpan;
     await _pumpForm(
       tester,
@@ -100,12 +100,12 @@ void main() {
     await tester.enterText(find.byType(TextField).at(3), '5');
     await tester.tap(find.text('Simpan'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Tambah'));
+    await tester.pumpAndSettle();
 
-    expect(
-      find.text('Stok minimum harus kurang dari stok awal.'),
-      findsOneWidget,
-    );
-    expect(tersimpan, isNull);
+    expect(tersimpan, isNotNull);
+    expect(tersimpan!.jumlah, 5);
+    expect(tersimpan!.minimum, 5);
   });
 
   testWidgets('stok awal 0 ditolak dengan pesan minimal 1', (tester) async {
@@ -131,10 +131,7 @@ void main() {
   });
 
   testWidgets('stok awal desimal di bawah 1 ditolak', (tester) async {
-    await _pumpForm(
-      tester,
-      V2InventarisFormPage(onSubmit: (_) async {}),
-    );
+    await _pumpForm(tester, V2InventarisFormPage(onSubmit: (_) async {}));
 
     await tester.enterText(find.byType(TextField).at(0), 'Pupuk A4');
     await tester.enterText(find.byType(TextField).at(1), 'kg');
@@ -242,10 +239,7 @@ void main() {
   });
 
   testWidgets('stok awal menolak bentuk angka yang tidak sah', (tester) async {
-    await _pumpForm(
-      tester,
-      V2InventarisFormPage(onSubmit: (_) async {}),
-    );
+    await _pumpForm(tester, V2InventarisFormPage(onSubmit: (_) async {}));
 
     await tester.enterText(find.byType(TextField).at(0), 'Pupuk B');
     await tester.enterText(find.byType(TextField).at(1), 'kg');
@@ -350,7 +344,7 @@ void main() {
     expect(find.text('5 botol'), findsOneWidget);
   });
 
-  testWidgets('ubah barang menolak stok minimum sama dengan stok tersedia', (
+  testWidgets('ubah barang menerima stok minimum sama dengan stok tersedia', (
     tester,
   ) async {
     V2InventarisItem? tersimpan;
@@ -370,13 +364,13 @@ void main() {
     );
     await tester.tap(find.text('Simpan'));
     await tester.pumpAndSettle();
-
-    expect(
-      find.text('Stok minimum harus kurang dari stok tersedia.'),
-      findsOneWidget,
+    await tester.tap(
+      find.descendant(of: find.byType(Dialog), matching: find.text('Simpan')),
     );
-    expect(tersimpan, isNull);
-    expect(find.text('Ubah barang'), findsOneWidget);
+    await tester.pumpAndSettle();
+
+    expect(tersimpan, isNotNull);
+    expect(tersimpan!.minimum, 12);
   });
 
   testWidgets('ubah barang menolak stok minimum melebihi stok tersedia', (
@@ -398,7 +392,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      find.text('Stok minimum harus kurang dari stok tersedia.'),
+      find.text('Stok minimum tidak boleh lebih dari stok tersedia.'),
       findsOneWidget,
     );
   });
@@ -425,10 +419,7 @@ void main() {
     await tester.pumpAndSettle();
     // Dialog "Simpan perubahan barang?".
     await tester.tap(
-      find.descendant(
-        of: find.byType(Dialog),
-        matching: find.text('Simpan'),
-      ),
+      find.descendant(of: find.byType(Dialog), matching: find.text('Simpan')),
     );
     await tester.pumpAndSettle();
 
@@ -436,35 +427,33 @@ void main() {
     expect(tersimpan!.minimum, 11);
   });
 
-  testWidgets('ubah barang stok rendah tetap bisa disimpan bila minimum tetap', (
-    tester,
-  ) async {
-    V2InventarisItem? tersimpan;
-    await _pumpForm(
-      tester,
-      V2InventarisFormPage(
-        initialItem: designDetailMenipis,
-        onSubmit: (item) async {
-          tersimpan = item;
-        },
-      ),
-    );
+  testWidgets(
+    'ubah barang stok rendah tetap bisa disimpan bila minimum tetap',
+    (tester) async {
+      V2InventarisItem? tersimpan;
+      await _pumpForm(
+        tester,
+        V2InventarisFormPage(
+          initialItem: designDetailMenipis,
+          onSubmit: (item) async {
+            tersimpan = item;
+          },
+        ),
+      );
 
-    // Stok 2, minimum 3 (sudah di bawah stok). Minimum tidak disentuh, jadi
-    // batas atas tidak berlaku dan simpan tetap lolos.
-    await tester.tap(find.text('Simpan'));
-    await tester.pumpAndSettle();
-    await tester.tap(
-      find.descendant(
-        of: find.byType(Dialog),
-        matching: find.text('Simpan'),
-      ),
-    );
-    await tester.pumpAndSettle();
+      // Stok 2, minimum 3 (sudah di bawah stok). Minimum tidak disentuh, jadi
+      // batas atas tidak berlaku dan simpan tetap lolos.
+      await tester.tap(find.text('Simpan'));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(of: find.byType(Dialog), matching: find.text('Simpan')),
+      );
+      await tester.pumpAndSettle();
 
-    expect(tersimpan, isNotNull);
-    expect(tersimpan!.minimum, 3);
-  });
+      expect(tersimpan, isNotNull);
+      expect(tersimpan!.minimum, 3);
+    },
+  );
 
   testWidgets('nama barang duplikat dari server tampil di kolom nama', (
     tester,
@@ -511,61 +500,58 @@ void main() {
     expect(diaktifkan, isTrue);
   });
 
-  test('repository mengirim id_katalog dan memanggil endpoint activate', () async {
-    final requests = <http.Request>[];
-    final api = ApiClient(
-      MockClient((request) async {
-        requests.add(request);
-        return http.Response(
-          jsonEncode({
-            'data': {
-              'id_inventaris': '1',
-              'public_id': null,
-              'version': null,
-              'id_jenis_inventaris': '1',
-              'id_obat': null,
-              'id_katalog': '7',
-              'nama_barang': 'Spinosad',
-              'satuan': 'botol',
-              'stok_minimum': '2',
-              'status_aktif': 1,
-              'nama_jenis': 'Obat & Pestisida',
-              'nama_obat': null,
-              'nama_katalog': 'Spinosad',
-              'saldo': '0',
-              'di_bawah_minimum': true,
-            },
-          }),
-          201,
-          headers: {'content-type': 'application/json'},
-        );
-      }),
-      baseUri: Uri.parse('https://example.test/api/v1'),
-    )..setTokens(accessToken: 'a', refreshToken: 'r');
-    addTearDown(api.close);
-    final repo = InventoryRepository(
-      api,
-      Completer<InventoryCache>().future,
-      userId: '1',
-    );
+  test(
+    'repository mengirim id_katalog dan memanggil endpoint activate',
+    () async {
+      final requests = <http.Request>[];
+      final api = ApiClient(
+        MockClient((request) async {
+          requests.add(request);
+          return http.Response(
+            jsonEncode({
+              'data': {
+                'id_inventaris': '1',
+                'public_id': null,
+                'version': null,
+                'id_jenis_inventaris': '1',
+                'id_obat': null,
+                'id_katalog': '7',
+                'nama_barang': 'Spinosad',
+                'satuan': 'botol',
+                'stok_minimum': '2',
+                'status_aktif': 1,
+                'nama_jenis': 'Obat & Pestisida',
+                'nama_obat': null,
+                'nama_katalog': 'Spinosad',
+                'saldo': '0',
+                'di_bawah_minimum': true,
+              },
+            }),
+            201,
+            headers: {'content-type': 'application/json'},
+          );
+        }),
+        baseUri: Uri.parse('https://example.test/api/v1'),
+      )..setTokens(accessToken: 'a', refreshToken: 'r');
+      addTearDown(api.close);
+      final repo = InventoryRepository(
+        api,
+        Completer<InventoryCache>().future,
+        userId: '1',
+      );
 
-    await repo.createItem(
-      categoryId: '1',
-      katalogId: '7',
-      name: 'Spinosad',
-      unit: 'botol',
-      minimum: '2',
-    );
-    await repo.activateItem('1');
+      await repo.createItem(
+        categoryId: '1',
+        katalogId: '7',
+        name: 'Spinosad',
+        unit: 'botol',
+        minimum: '2',
+      );
+      await repo.activateItem('1');
 
-    expect(
-      jsonDecode(requests[0].body),
-      containsPair('id_katalog', '7'),
-    );
-    expect(
-      jsonDecode(requests[0].body),
-      isNot(contains('id_obat')),
-    );
-    expect(requests[1].url.path, '/api/v1/inventaris/1/activate');
-  });
+      expect(jsonDecode(requests[0].body), containsPair('id_katalog', '7'));
+      expect(jsonDecode(requests[0].body), isNot(contains('id_obat')));
+      expect(requests[1].url.path, '/api/v1/inventaris/1/activate');
+    },
+  );
 }

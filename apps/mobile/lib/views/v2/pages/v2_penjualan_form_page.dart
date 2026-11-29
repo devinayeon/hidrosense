@@ -15,6 +15,7 @@ import '../widgets/v2_icon.dart';
 import '../widgets/v2_option_row.dart';
 import '../widgets/v2_select_field.dart';
 import '../widgets/v2_text_field.dart';
+import '../widgets/v2_top_toast.dart';
 
 /// Form catat/ubah/perbaiki penjualan.
 ///
@@ -387,8 +388,7 @@ class _V2PenjualanFormPageState extends State<V2PenjualanFormPage> {
     return label.contains('15 Nov') ? 252 : 0;
   }
 
-  num get _total =>
-      parseKg(_jumlah.text) * parseAngkaRibu(_harga.text);
+  num get _total => parseKg(_jumlah.text) * parseAngkaRibu(_harga.text);
 
   @override
   void initState() {
@@ -413,7 +413,9 @@ class _V2PenjualanFormPageState extends State<V2PenjualanFormPage> {
           : '',
     );
     _harga = TextEditingController(
-      text: prefill ? formatAngkaRibu(initial?.hargaPerKg.round() ?? 40000) : '',
+      text: prefill
+          ? formatAngkaRibu(initial?.hargaPerKg.round() ?? 40000)
+          : '',
     );
     _keterangan = TextEditingController(
       text: prefill ? initial?.keterangan ?? '' : '',
@@ -519,7 +521,8 @@ class _V2PenjualanFormPageState extends State<V2PenjualanFormPage> {
     final reload = await showV2Dialog(
       context,
       title: 'Data sudah berubah',
-      body: 'Data ini baru diubah di perangkat lain. Muat ulang untuk melihat '
+      body:
+          'Data ini baru diubah di perangkat lain. Muat ulang untuk melihat '
           'versi terbaru, lalu ubah lagi.',
       primaryLabel: 'Muat ulang',
       secondaryLabel: 'Batal',
@@ -540,9 +543,7 @@ class _V2PenjualanFormPageState extends State<V2PenjualanFormPage> {
       _resetToInitial();
     } on V2PenjualanStoreException catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(error.message)),
-      );
+      showV2ErrorToast(context, error.message);
     }
   }
 
@@ -651,8 +652,7 @@ class _V2PenjualanFormPageState extends State<V2PenjualanFormPage> {
     final tanggalPanen = panen?.tanggalPanen;
 
     setState(() {
-      _tanggalError =
-          tanggalPanen != null && _tanggal.isBefore(tanggalPanen)
+      _tanggalError = tanggalPanen != null && _tanggal.isBefore(tanggalPanen)
           ? 'Sebelum panen (${formatTanggalPendek(tanggalPanen)})'
           : null;
       _pembeliError = pembeli.isEmpty ? 'Isi nama pembeli' : null;
@@ -717,9 +717,7 @@ class _V2PenjualanFormPageState extends State<V2PenjualanFormPage> {
       await _showConflict();
     } on V2PenjualanStoreException catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(error.message)));
+      showV2ErrorToast(context, error.message);
     }
   }
 
@@ -753,8 +751,7 @@ class _V2PenjualanFormPageState extends State<V2PenjualanFormPage> {
   @override
   Widget build(BuildContext context) {
     final keyboardOpen =
-        widget.forceJumlahFocus ||
-        MediaQuery.viewInsetsOf(context).bottom > 0;
+        widget.forceJumlahFocus || MediaQuery.viewInsetsOf(context).bottom > 0;
 
     return Theme(
       data: V2Theme.light,
@@ -768,12 +765,7 @@ class _V2PenjualanFormPageState extends State<V2PenjualanFormPage> {
           backgroundColor: V2Colors.canvas,
           // Footer dipaku di dasar layar; keyboard tidak menggesernya.
           bottomNavigationBar: V2ActionBar(
-            actions: [
-              V2Button(
-                label: _actionLabel,
-                onPressed: _save,
-              ),
-            ],
+            actions: [V2Button(label: _actionLabel, onPressed: _save)],
           ),
           body: SafeArea(
             bottom: false,
@@ -816,11 +808,7 @@ class _V2PenjualanFormPageState extends State<V2PenjualanFormPage> {
         onTap: _pickDate,
       ),
       SizedBox(height: gap),
-      V2TextField(
-        label: 'Pembeli',
-        controller: _pembeli,
-        error: _pembeliError,
-      ),
+      V2TextField(label: 'Pembeli', controller: _pembeli, error: _pembeliError),
       SizedBox(height: gap),
       V2SelectField(
         label: 'Panen',
@@ -865,10 +853,7 @@ class _V2PenjualanFormPageState extends State<V2PenjualanFormPage> {
       // menampilkan galat, jadi kartu itu hanya muncul di form bersih.
       if (!widget.isEdit && !widget.fixing && !_hasError) ...[
         SizedBox(height: gap),
-        V2PenjualanTintCard(
-          title: 'Total',
-          value: formatRupiahPenuh(_total),
-        ),
+        V2PenjualanTintCard(title: 'Total', value: formatRupiahPenuh(_total)),
       ],
       if (widget.isEdit && !widget.fixing) ...[
         SizedBox(height: gap),

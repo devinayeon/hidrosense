@@ -7,6 +7,7 @@ import '../widgets/v2_app_bar.dart';
 import '../widgets/v2_button.dart';
 import '../widgets/v2_dialog.dart';
 import '../widgets/v2_text_field.dart';
+import '../widgets/v2_top_toast.dart';
 
 /// Form "Ubah semaian" (frame 5.25, 5.27, 5.31).
 ///
@@ -127,9 +128,7 @@ class _V2SemaianEditPageState extends State<V2SemaianEditPage> {
       Navigator.of(context).pop(hasil);
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text('$error')));
+      showV2ErrorToast(context, '$error');
     }
   }
 

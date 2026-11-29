@@ -19,6 +19,7 @@ import '../widgets/v2_select_field.dart';
 import '../widgets/v2_stepper.dart';
 import '../widgets/v2_summary_card.dart';
 import '../widgets/v2_text_field.dart';
+import '../widgets/v2_top_toast.dart';
 
 /// Jam perangkat untuk halaman "Catat rusak".
 ///
@@ -136,9 +137,7 @@ class _V2TanamanRusakPageState extends State<V2TanamanRusakPage> {
   }
 
   void _showToast(String message) {
-    _toastTimer?.cancel();
-    setState(() => _toast = message);
-    _scheduleToastDismiss();
+    showV2TopToast(context, message);
   }
 
   void _notify() =>
@@ -291,21 +290,6 @@ class _V2DetailKerusakanPageState extends State<V2DetailKerusakanPage> {
   /// sehingga daftar menampilkan toast "Perubahan tersimpan" padahal tidak ada
   /// yang diubah (permintaan client 29 Nov 2026).
   bool _berubah = false;
-  String? _toast;
-  Timer? _toastTimer;
-
-  @override
-  void dispose() {
-    _toastTimer?.cancel();
-    super.dispose();
-  }
-
-  void _scheduleToastDismiss() {
-    _toastTimer?.cancel();
-    _toastTimer = Timer(const Duration(seconds: 3), () {
-      if (mounted) setState(() => _toast = null);
-    });
-  }
 
   /// Buka form ubah 6.28; hasilnya menggantikan laporan di halaman ini.
   Future<void> _ubah() async {
@@ -321,9 +305,8 @@ class _V2DetailKerusakanPageState extends State<V2DetailKerusakanPage> {
     setState(() {
       _kerusakan = hasil;
       _berubah = true;
-      _toast = 'Perubahan tersimpan';
     });
-    _scheduleToastDismiss();
+    showV2TopToast(context, 'Perubahan tersimpan');
   }
 
   void _tutup() => Navigator.of(context).pop(_berubah ? _kerusakan : null);
@@ -387,7 +370,6 @@ class _V2DetailKerusakanPageState extends State<V2DetailKerusakanPage> {
                   ),
                 ),
                 V2ActionBar(
-                  toast: _toast,
                   actions: [
                     V2Button(label: 'Ubah kerusakan', onPressed: _ubah),
                   ],
@@ -582,9 +564,7 @@ class _V2CatatRusakPageState extends State<V2CatatRusakPage> {
       Navigator.of(context).pop(tersimpan ?? hasil);
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text('$error')));
+      showV2ErrorToast(context, '$error');
     }
   }
 

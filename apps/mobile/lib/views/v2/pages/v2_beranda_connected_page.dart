@@ -32,6 +32,7 @@ import 'v2_beranda_page.dart';
 import 'v2_notification_permission_page.dart';
 import 'v2_notifications_page.dart';
 import 'v2_profile_detail_page.dart';
+import '../widgets/v2_top_toast.dart';
 
 /// Beranda v2 yang diisi data nyata (frame 2.1–2.6).
 ///
@@ -126,9 +127,7 @@ class _V2BerandaConnectedPageState
         final message =
             ref.read(profileViewModelProvider).errorMessage ??
             'Profil belum termuat. Coba lagi.';
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(content: Text(message)));
+        showV2ErrorToast(context, message);
         return;
       }
     }

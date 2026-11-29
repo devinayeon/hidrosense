@@ -16,6 +16,7 @@ import '../pages/v2_inventaris_detail_page.dart';
 import '../pages/v2_inventaris_form_page.dart';
 import '../pages/v2_inventaris_list_page.dart';
 import '../widgets/v2_dialog.dart';
+import '../widgets/v2_top_toast.dart';
 
 /// Pemetaan record inventaris backend ke model desain page 04.
 ///
@@ -224,11 +225,11 @@ class V2InventarisConnectedTab extends ConsumerWidget {
     final kategori = await _bacaKategori(ref);
     if (!context.mounted) return;
     if (kategori == null) {
-      _pesan(context, _kategoriGagalPesan);
+      _pesan(context, _kategoriGagalPesan, galat: true);
       return;
     }
     if (kategori.every((item) => !item.active)) {
-      _pesan(context, v2KategoriKosongPesan);
+      _pesan(context, v2KategoriKosongPesan, galat: true);
       return;
     }
     final obat = await _obatPilihan(ref);
@@ -284,10 +285,12 @@ class V2InventarisConnectedTab extends ConsumerWidget {
   }
 }
 
-void _pesan(BuildContext context, String pesan) {
-  ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(pesan)));
+void _pesan(BuildContext context, String pesan, {bool galat = false}) {
+  if (galat) {
+    showV2ErrorToast(context, pesan);
+  } else {
+    showV2TopToast(context, pesan);
+  }
 }
 
 /// Daftar obat untuk sheet "Pilih obat"; kosong bila layanan tidak tersedia
@@ -317,7 +320,6 @@ class V2InventarisConnectedDetailPage extends ConsumerStatefulWidget {
 class _V2InventarisConnectedDetailPageState
     extends ConsumerState<V2InventarisConnectedDetailPage> {
   late V2InventarisItem _item = widget.item;
-  String? _toast;
 
   InventoryRecord? _record() => ref
       .read(connectedInventoryProvider)
@@ -330,7 +332,11 @@ class _V2InventarisConnectedDetailPageState
     if (!mounted || hasil == null) return;
     final record = _record();
     if (record == null) {
-      _pesan(context, 'Barang belum termuat. Coba muat ulang daftar.');
+      _pesan(
+        context,
+        'Barang belum termuat. Coba muat ulang daftar.',
+        galat: true,
+      );
       return;
     }
     try {
@@ -354,7 +360,7 @@ class _V2InventarisConnectedDetailPageState
       _segarkan('Stok dicatat');
     } catch (error) {
       if (!mounted) return;
-      _pesan(context, serviceError(error));
+      _pesan(context, serviceError(error), galat: true);
     }
   }
 
@@ -419,7 +425,7 @@ class _V2InventarisConnectedDetailPageState
       Navigator.of(context).pop(_item.copyWith(arsip: true));
     } catch (error) {
       if (!mounted) return;
-      _pesan(context, serviceError(error));
+      _pesan(context, serviceError(error), galat: true);
     }
   }
 
@@ -440,7 +446,7 @@ class _V2InventarisConnectedDetailPageState
       Navigator.of(context).pop(_item.copyWith(arsip: false));
     } catch (error) {
       if (!mounted) return;
-      _pesan(context, serviceError(error));
+      _pesan(context, serviceError(error), galat: true);
     }
   }
 
@@ -453,8 +459,8 @@ class _V2InventarisConnectedDetailPageState
           record,
           riwayat: riwayat ?? _item.riwayat,
         );
-        _toast = toast;
       });
+      showV2TopToast(context, toast);
     }
     ref.invalidate(inventoryHistoryProvider(_item.id));
   }
@@ -470,7 +476,6 @@ class _V2InventarisConnectedDetailPageState
       item: item,
       footerLabel: V2InventarisDetailPage.footerLabelFor(_item),
       showAksi: !_item.arsip,
-      toast: _toast,
       onCatatStok: _catatStok,
       onUbah: _ubah,
       onArsipkan: _arsipkan,

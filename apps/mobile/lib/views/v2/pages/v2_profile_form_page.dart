@@ -12,6 +12,7 @@ import '../widgets/v2_app_bar.dart';
 import '../widgets/v2_button.dart';
 import '../widgets/v2_dialog.dart';
 import '../widgets/v2_text_field.dart';
+import '../widgets/v2_top_toast.dart';
 
 /// Ubah profil sendiri: mirip frame `3.12 Ubah pegawai`, dengan tambahan
 /// isian "Password saat ini" karena backend mewajibkannya saat username atau
@@ -90,14 +91,14 @@ class _V2ProfileFormPageState extends ConsumerState<V2ProfileFormPage> {
   /// Membersihkan pesan galat begitu isiannya diperbaiki.
   void _markDirty() {
     final nama = _nameError != null && _name.text.trim().isNotEmpty;
-    final pengguna =
-        _usernameError != null && _username.text.trim().isNotEmpty;
+    final pengguna = _usernameError != null && _username.text.trim().isNotEmpty;
     final sandiKini =
         _currentPasswordError != null && _currentPassword.text.isNotEmpty;
     final sandiBaru =
         _passwordError != null &&
         passwordProblem(_password.text, optional: true) == null;
-    final telp = _phoneError != null && phoneProblem(_phone.text.trim()) == null;
+    final telp =
+        _phoneError != null && phoneProblem(_phone.text.trim()) == null;
     final alamat =
         _addressError != null && addressProblem(_address.text.trim()) == null;
     if (_dirty &&
@@ -146,9 +147,7 @@ class _V2ProfileFormPageState extends ConsumerState<V2ProfileFormPage> {
   }
 
   void _snack(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+    showV2ErrorToast(context, message);
   }
 
   Future<void> _save() async {
@@ -240,7 +239,9 @@ class _V2ProfileFormPageState extends ConsumerState<V2ProfileFormPage> {
   void _handleApiError(ApiException error) {
     switch (error.code) {
       case 'CURRENT_PASSWORD_INVALID':
-        setState(() => _currentPasswordError = 'Password saat ini tidak sesuai');
+        setState(
+          () => _currentPasswordError = 'Password saat ini tidak sesuai',
+        );
       case 'PASSWORD_UNCHANGED':
         setState(
           () => _passwordError =

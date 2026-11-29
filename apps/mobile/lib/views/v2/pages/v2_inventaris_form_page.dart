@@ -14,6 +14,7 @@ import '../widgets/v2_dialog.dart';
 import '../widgets/v2_option_row.dart';
 import '../widgets/v2_select_field.dart';
 import '../widgets/v2_text_field.dart';
+import '../widgets/v2_top_toast.dart';
 
 /// Form barang (frame 4.10–4.14 untuk tambah, 4.24 untuk ubah).
 ///
@@ -499,9 +500,9 @@ class _V2InventarisFormPageState extends State<V2InventarisFormPage> {
     return null;
   }
 
-  /// Galat isian stok minimum: opsional, harus > 0, dan harus kurang dari
-  /// [stokAwal]. Batas itu hanya dikirim saat relevan: mode tambah selalu
-  /// (dibanding stok awal), mode ubah hanya saat nilai minimum diubah
+  /// Galat isian stok minimum: opsional, harus > 0, dan tidak boleh lebih dari
+  /// [stokAwal] (boleh sama). Batas itu hanya dikirim saat relevan: mode tambah
+  /// selalu (dibanding stok awal), mode ubah hanya saat nilai minimum diubah
   /// (dibanding stok tersedia). [batasLabel] memilih sebutan pada pesannya.
   String? _stokMinErrorFor(
     String text, {
@@ -513,8 +514,8 @@ class _V2InventarisFormPageState extends State<V2InventarisFormPage> {
     final angka = double.tryParse(value.replaceAll(',', '.'));
     if (angka != null && angka <= 0) return 'Stok minimum harus lebih dari 0.';
     if (!_polaAngka.hasMatch(value)) return _pesanAngka;
-    if (stokAwal != null && angka! >= stokAwal) {
-      return 'Stok minimum harus kurang dari $batasLabel.';
+    if (stokAwal != null && angka! > stokAwal) {
+      return 'Stok minimum tidak boleh lebih dari $batasLabel.';
     }
     return null;
   }
@@ -543,9 +544,7 @@ class _V2InventarisFormPageState extends State<V2InventarisFormPage> {
       );
       setState(() {
         _obatError = _isObat && _obat == null ? 'Pilih obat' : null;
-        _namaError = _isObat
-            ? null
-            : (nama.isEmpty ? 'Isi nama barang' : null);
+        _namaError = _isObat ? null : (nama.isEmpty ? 'Isi nama barang' : null);
         _satuanError = satuan.isEmpty ? 'Isi satuan' : null;
         _stokAwalError = null;
         _stokMinError = stokMinError;
@@ -586,9 +585,7 @@ class _V2InventarisFormPageState extends State<V2InventarisFormPage> {
 
     setState(() {
       _obatError = _isObat && _obat == null ? 'Pilih obat' : null;
-      _namaError = _isObat
-          ? null
-          : (nama.isEmpty ? 'Isi nama barang' : null);
+      _namaError = _isObat ? null : (nama.isEmpty ? 'Isi nama barang' : null);
       _satuanError = satuan.isEmpty ? 'Isi satuan' : null;
       _stokAwalError = stokAwalError;
       _stokMinError = stokMinError;
@@ -663,9 +660,7 @@ class _V2InventarisFormPageState extends State<V2InventarisFormPage> {
         });
         return;
       }
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(serviceError(error))));
+      showV2ErrorToast(context, serviceError(error));
     }
   }
 

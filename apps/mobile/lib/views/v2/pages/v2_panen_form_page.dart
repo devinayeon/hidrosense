@@ -11,6 +11,7 @@ import '../widgets/v2_icon.dart';
 import '../widgets/v2_select_field.dart';
 import '../widgets/v2_stepper.dart';
 import '../widgets/v2_text_field.dart';
+import '../widgets/v2_top_toast.dart';
 import 'v2_panen_tanaman_sheet.dart';
 
 /// Form "Catat panen" (frame 7.8–7.12) dan dialog buang perubahan (7.22).
@@ -346,9 +347,7 @@ class _V2PanenFormPageState extends State<V2PanenFormPage> {
       Navigator.of(context).pop(hasil);
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text('$error')));
+      showV2ErrorToast(context, '$error');
     }
   }
 

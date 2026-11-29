@@ -11,6 +11,7 @@ import '../widgets/v2_app_bar.dart';
 import '../widgets/v2_badge.dart';
 import '../widgets/v2_button.dart';
 import '../widgets/v2_summary_card.dart';
+import '../widgets/v2_top_toast.dart';
 import 'v2_penjualan_form_page.dart';
 
 /// Detail satu penjualan: frame 8.15 (baru dicatat), 8.17 (masih antre),
@@ -126,9 +127,7 @@ class _V2PenjualanDetailPageState extends State<V2PenjualanDetailPage> {
   }
 
   void _showToast(String message) {
-    _toastTimer?.cancel();
-    setState(() => _toast = message);
-    _scheduleToastDismiss();
+    showV2TopToast(context, message);
   }
 
   void _close() => Navigator.of(context).pop(_penjualan);

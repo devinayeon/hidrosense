@@ -24,6 +24,7 @@ import '../widgets/v2_icon_button.dart';
 import '../widgets/v2_list_item.dart';
 import '../widgets/v2_refresh_button.dart';
 import '../widgets/v2_tab_bar.dart';
+import '../widgets/v2_top_toast.dart';
 import 'v2_akun_tab_page.dart';
 import 'v2_cuaca_page.dart';
 import 'v2_cycle_detail_page.dart';
@@ -439,9 +440,7 @@ class _V2BerandaPageState extends State<V2BerandaPage> {
 
   void _notice(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message)));
+    showV2TopToast(context, message);
   }
 
   void _onTabTap(int index) {

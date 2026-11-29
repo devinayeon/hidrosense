@@ -15,6 +15,7 @@ import '../widgets/v2_app_bar.dart';
 import '../widgets/v2_badge.dart';
 import '../widgets/v2_button.dart';
 import '../widgets/v2_dialog.dart';
+import '../widgets/v2_top_toast.dart';
 import 'v2_profile_form_page.dart';
 
 /// Detail profil akun sendiri, dibuka dari menu "Akun saya" pada tab
@@ -41,10 +42,8 @@ class V2ProfileDetailPage extends ConsumerStatefulWidget {
     bool canDeactivate = false,
   }) {
     return MaterialPageRoute<ProfileModel>(
-      builder: (_) => V2ProfileDetailPage(
-        profile: profile,
-        canDeactivate: canDeactivate,
-      ),
+      builder: (_) =>
+          V2ProfileDetailPage(profile: profile, canDeactivate: canDeactivate),
     );
   }
 
@@ -73,9 +72,9 @@ class _V2ProfileDetailPageState extends ConsumerState<V2ProfileDetailPage> {
   }
 
   Future<void> _edit() async {
-    final updated = await Navigator.of(context).push<ProfileModel>(
-      V2ProfileFormPage.route(initial: _profile),
-    );
+    final updated = await Navigator.of(
+      context,
+    ).push<ProfileModel>(V2ProfileFormPage.route(initial: _profile));
     if (updated == null || !mounted) return;
     setState(() => _profile = updated);
     _showToast('Perubahan tersimpan');
@@ -98,9 +97,7 @@ class _V2ProfileDetailPageState extends ConsumerState<V2ProfileDetailPage> {
       if (!mounted || !done) return;
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(serviceError(error))));
+      showV2ErrorToast(context, serviceError(error));
       return;
     }
     // Sesi server ikut dicabut saat akun dinonaktifkan; kembali ke layar masuk.

@@ -16,6 +16,7 @@ import '../pages/v2_semaian_detail_page.dart';
 import '../pages/v2_semaian_edit_page.dart';
 import '../pages/v2_semaian_form_page.dart';
 import '../pages/v2_semaian_list_page.dart';
+import '../widgets/v2_top_toast.dart';
 import 'v2_meja_connected.dart';
 
 /// `Benih Selada Romaine` → `Romaine`; nama benih backend lebih panjang dari
@@ -257,10 +258,12 @@ class V2SemaianConnectedListPage extends ConsumerWidget {
   }
 }
 
-void _pesan(BuildContext context, String pesan) {
-  ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(pesan)));
+void _pesan(BuildContext context, String pesan, {bool galat = false}) {
+  if (galat) {
+    showV2ErrorToast(context, pesan);
+  } else {
+    showV2TopToast(context, pesan);
+  }
 }
 
 /// Detail semaian dengan ubah dan pindah ke meja yang menulis ke backend.
@@ -277,7 +280,6 @@ class V2SemaianConnectedDetailPage extends ConsumerStatefulWidget {
 class _V2SemaianConnectedDetailPageState
     extends ConsumerState<V2SemaianConnectedDetailPage> {
   late V2SemaianItem _item = widget.item;
-  String? _toast;
 
   SowingRecord? _record() => ref
       .read(connectedNurseryProvider)
@@ -291,8 +293,8 @@ class _V2SemaianConnectedDetailPageState
     final inventaris = ref.read(connectedInventoryProvider).activeRecords;
     setState(() {
       _item = v2SemaianItemFromRecord(record, inventaris: inventaris);
-      _toast = toast;
     });
+    showV2TopToast(context, toast);
   }
 
   Future<void> _ubah() async {
@@ -425,11 +427,6 @@ class _V2SemaianConnectedDetailPageState
 
   @override
   Widget build(BuildContext context) {
-    return V2SemaianDetailPage(
-      item: _item,
-      toast: _toast,
-      onEdit: _ubah,
-      onMove: _pindah,
-    );
+    return V2SemaianDetailPage(item: _item, onEdit: _ubah, onMove: _pindah);
   }
 }

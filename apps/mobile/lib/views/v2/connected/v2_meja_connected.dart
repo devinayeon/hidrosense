@@ -24,6 +24,7 @@ import '../pages/v2_pilih_semaian_page.dart';
 import '../pages/v2_pindah_meja_page.dart';
 import '../theme/v2_tokens.dart';
 import '../widgets/v2_app_bar.dart';
+import '../widgets/v2_top_toast.dart';
 import 'v2_semaian_connected.dart';
 
 /// Segarkan data setelah tulis pemindahan/tanaman/rusak (BUG-34): meja
@@ -480,10 +481,12 @@ class V2MejaConnectedTab extends ConsumerWidget {
   }
 }
 
-void _pesan(BuildContext context, String pesan) {
-  ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(pesan)));
+void _pesan(BuildContext context, String pesan, {bool galat = false}) {
+  if (galat) {
+    showV2ErrorToast(context, pesan);
+  } else {
+    showV2TopToast(context, pesan);
+  }
 }
 
 /// Detail meja yang mengubah status/ukuran dan menambah tanaman ke backend.
@@ -637,7 +640,7 @@ class _V2MejaConnectedDetailPageState
       rows = await ref.read(v2AllSowingsProvider.future);
     } catch (error) {
       if (!mounted) return null;
-      _pesan(context, serviceError(error));
+      _pesan(context, serviceError(error), galat: true);
       return null;
     }
     if (!mounted) return null;

@@ -116,7 +116,8 @@ Future<bool?> showV2Dialog(
 /// ditekan, dan kembalikan `true` hanya bila [onConfirm] selesai tanpa galat.
 ///
 /// Selama [onConfirm] berjalan tombol utama menampilkan spinner, tombol batal
-/// dan tombol kembali dimatikan, dan dialog tidak bisa ditutup lewat barrier.
+/// dihilangkan, tombol kembali ditahan, dan dialog tidak bisa ditutup lewat
+/// barrier.
 /// Dialog baru menutup setelah proses selesai, jadi layar pemanggil tidak
 /// kembali ke menu sebelumnya sebelum prosesnya beres. Galat dari [onConfirm]
 /// dilempar ke pemanggil supaya bisa ditampilkan sebagai pesan di layar asal.
@@ -158,12 +159,8 @@ Future<bool> showV2ActionDialog(
 
 /// Hasil dialog aksi: selesai, dibatalkan, atau gagal membawa galatnya.
 class _V2ActionOutcome {
-  const _V2ActionOutcome.done()
-    : done = true,
-      error = null;
-  const _V2ActionOutcome.cancelled()
-    : done = false,
-      error = null;
+  const _V2ActionOutcome.done() : done = true, error = null;
+  const _V2ActionOutcome.cancelled() : done = false, error = null;
   const _V2ActionOutcome.failed(this.error) : done = false;
 
   final bool done;
@@ -217,10 +214,13 @@ class _V2ActionDialogBodyState extends State<_V2ActionDialogBody> {
         primaryLabel: widget.primaryLabel,
         primaryLoading: _running,
         onPrimary: _running ? null : _run,
-        secondaryLabel: widget.secondaryLabel,
+        // Tombol batal dihilangkan selama proses berjalan, bukan sekadar
+        // dimatikan, supaya tidak ada tombol mati yang membingungkan.
+        secondaryLabel: _running ? null : widget.secondaryLabel,
         onSecondary: _running
             ? null
-            : () => Navigator.of(context).pop(const _V2ActionOutcome.cancelled()),
+            : () =>
+                  Navigator.of(context).pop(const _V2ActionOutcome.cancelled()),
         child: widget.child,
       ),
     );

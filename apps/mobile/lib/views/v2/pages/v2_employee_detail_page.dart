@@ -12,6 +12,7 @@ import '../widgets/v2_app_bar.dart';
 import '../widgets/v2_badge.dart';
 import '../widgets/v2_button.dart';
 import '../widgets/v2_dialog.dart';
+import '../widgets/v2_top_toast.dart';
 import 'v2_employee_form_page.dart';
 
 /// Detail pegawai: frame 3.11 (aktif), 3.17 (nonaktif), 3.15 (dialog
@@ -136,9 +137,7 @@ class _V2EmployeeDetailPageState extends State<V2EmployeeDetailPage> {
       if (!mounted || !done) return;
     } on V2EmployeeStoreException catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(error.message)));
+      showV2ErrorToast(context, error.message);
       return;
     }
     Navigator.of(context).pop(V2EmployeeDeactivated(updated!));
@@ -180,9 +179,7 @@ class _V2EmployeeDetailPageState extends State<V2EmployeeDetailPage> {
       if (!mounted || !done) return;
     } on V2EmployeeStoreException catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(error.message)));
+      showV2ErrorToast(context, error.message);
       return;
     }
     Navigator.of(context).pop(V2EmployeeActivated(updated!));

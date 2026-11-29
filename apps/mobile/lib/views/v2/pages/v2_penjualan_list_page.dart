@@ -24,6 +24,7 @@ import '../widgets/v2_icon.dart';
 import '../widgets/v2_icon_button.dart';
 import '../widgets/v2_refresh_button.dart';
 import '../widgets/v2_summary_card.dart';
+import '../widgets/v2_top_toast.dart';
 import 'v2_penjualan_detail_page.dart';
 import 'v2_penjualan_form_page.dart';
 import 'v2_penjualan_summary_page.dart';
@@ -323,9 +324,7 @@ class _V2PenjualanListPageState extends State<V2PenjualanListPage> {
   }
 
   void _showToast(String message) {
-    _toastTimer?.cancel();
-    setState(() => _toast = message);
-    _scheduleToastDismiss();
+    showV2TopToast(context, message);
   }
 
   Future<void> _openSummary() async {

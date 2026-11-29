@@ -79,11 +79,18 @@ void main() {
       await tester.tap(find.text('buka'));
       await tester.pumpAndSettle();
       expect(find.text('Simpan perubahan?'), findsOneWidget);
+      expect(find.text('Batal'), findsOneWidget);
 
       // Tekan tombol konfirmasi; proses belum selesai.
       await tester.tap(find.text('Simpan'));
       await tester.pump();
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(
+        find.text('Batal'),
+        findsNothing,
+        reason:
+            'tombol batal hilang begitu proses berjalan (permintaan client)',
+      );
       expect(selesai, isFalse, reason: 'belum boleh kembali sebelum selesai');
 
       // Menyentuh barrier tidak menutup dialog selama proses berjalan.

@@ -22,6 +22,7 @@ import '../pages/v2_panen_detail_page.dart';
 import '../pages/v2_panen_form_page.dart';
 import '../pages/v2_panen_list_page.dart';
 import '../pages/v2_penjualan_form_page.dart';
+import '../widgets/v2_top_toast.dart';
 import 'v2_meja_connected.dart';
 
 double _kg(HarvestWeight? weight) =>
@@ -288,7 +289,7 @@ class V2PanenConnectedTab extends ConsumerWidget {
     final tableId = item.tableId;
     final transferId = item.transferId;
     if (tableId == null || transferId == null) {
-      _pesan(context, 'Batch ini belum tersinkron ke server.');
+      _pesan(context, 'Batch ini belum tersinkron ke server.', info: true);
       return;
     }
     await bukaDetailTanaman(
@@ -311,10 +312,19 @@ class V2PanenConnectedTab extends ConsumerWidget {
   }
 }
 
-void _pesan(BuildContext context, String pesan) {
-  ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(pesan)));
+void _pesan(
+  BuildContext context,
+  String pesan, {
+  bool galat = false,
+  bool info = false,
+}) {
+  if (galat) {
+    showV2ErrorToast(context, pesan);
+  } else if (info) {
+    showV2InfoToast(context, pesan);
+  } else {
+    showV2TopToast(context, pesan);
+  }
 }
 
 /// Berat terjual satu panen dari stok batch penjualan yang sudah dimuat.
@@ -455,7 +465,7 @@ class _V2PanenConnectedDetailPageState
   Future<void> _catatPenjualan() async {
     final store = ref.read(v2PenjualanStoreProvider);
     if (store == null) {
-      _pesan(context, 'Tidak punya akses mencatat penjualan.');
+      _pesan(context, 'Tidak punya akses mencatat penjualan.', galat: true);
       return;
     }
     final item = _denganTerjual(_item, ref.read(penjualanViewModelProvider));
