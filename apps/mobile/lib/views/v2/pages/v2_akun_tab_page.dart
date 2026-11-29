@@ -11,6 +11,7 @@ import '../widgets/v2_app_bar.dart';
 import '../widgets/v2_button.dart';
 import '../widgets/v2_icon.dart';
 import '../widgets/v2_list_item.dart';
+import '../widgets/v2_navigation_button.dart';
 import '../widgets/v2_refresh_button.dart';
 
 /// Isi tab "Lainnya" (Petani, frame 3.1) dan "Profil" (Pegawai, frame 3.2).
@@ -87,7 +88,7 @@ class V2AkunTabView extends StatelessWidget {
                   if (petani)
                     V2AkunMenuGroup(
                       children: [
-                        V2ListItem(
+                        V2NavigationListItem(
                           icon: V2IconName.user,
                           title: 'Akun saya',
                           subtitle: 'Lihat & ubah profil',
@@ -119,7 +120,7 @@ class V2AkunTabView extends StatelessWidget {
                     V2AkunMenuGroup(
                       elevated: false,
                       children: [
-                        V2ListItem(
+                        V2NavigationListItem(
                           icon: V2IconName.user,
                           title: 'Akun saya',
                           subtitle: 'Lihat & ubah profil',

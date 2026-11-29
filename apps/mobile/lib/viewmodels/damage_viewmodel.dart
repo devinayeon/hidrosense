@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
-import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../core/app_resume.dart';
 import '../core/business_date.dart';
 export '../core/business_date.dart' show jakartaToday, apiDate;
 import '../core/formatting.dart';
@@ -419,14 +419,18 @@ class DamageViewModel extends StateNotifier<DamageState> {
 final damageRepositoryProvider = Provider(
   (ref) => DamageRepository(ref.watch(apiClientProvider)),
 );
+
 /// Laporan kerusakan per meja, menetap selama sesi.
 ///
 /// Dulu provider ini `autoDispose`, jadi berpindah menu lalu kembali ke tab
 /// Rawat membuang tiap viewmodel meja dan memuat ulang laporan dari server.
 /// Sekarang ia bertahan seperti `connectedTableProvider`/`panenViewModelProvider`
 /// supaya kembali ke menu Perawatan memakai data yang sudah dimuat.
-final damageProvider = StateNotifierProvider
-    .family<DamageViewModel, DamageState, String>((ref, tableId) {
+final damageProvider =
+    StateNotifierProvider.family<DamageViewModel, DamageState, String>((
+      ref,
+      tableId,
+    ) {
       final user = ref.watch(sessionProvider.select((s) => s.user));
       if (user == null || !user.permissions.contains('budidaya:read')) {
         throw StateError('Laporan kerusakan memerlukan akses budidaya.');
@@ -452,11 +456,10 @@ final damageProvider = StateNotifierProvider
       }
 
       schedule();
-      final listener = AppLifecycleListener(
-        onResume: () {
-          vm.refresh();
-          schedule();
-        },
+      final listener = AppResumeRefresher(
+        clock: clock,
+        onResume: schedule,
+        onRefresh: vm.refresh,
       );
       ref.onDispose(() {
         timer?.cancel();

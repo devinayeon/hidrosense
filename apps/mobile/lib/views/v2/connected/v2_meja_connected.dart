@@ -13,6 +13,7 @@ import '../../../viewmodels/connected_table_viewmodel.dart';
 import '../../../viewmodels/damage_viewmodel.dart';
 import '../../../viewmodels/panen_viewmodel.dart';
 import '../../../viewmodels/session_viewmodel.dart';
+import '../components/v2_detail_tanaman_skeleton.dart';
 import '../components/v2_meja_data.dart';
 import '../components/v2_semaian_data.dart';
 import '../pages/v2_detail_tanaman_page.dart';
@@ -956,10 +957,10 @@ class _V2DetailTanamanConnectedPageState
                 onBack: () => Navigator.of(context).pop(),
               ),
               Expanded(
-                child: Center(
-                  child: menunggu
-                      ? const CircularProgressIndicator()
-                      : const Padding(
+                child: menunggu
+                    ? const V2DetailTanamanSkeleton()
+                    : const Center(
+                        child: Padding(
                           padding: EdgeInsets.all(V2Space.xl),
                           child: Text(
                             'Batch ini sudah tidak ada di meja.',
@@ -967,7 +968,7 @@ class _V2DetailTanamanConnectedPageState
                             textAlign: TextAlign.center,
                           ),
                         ),
-                ),
+                      ),
               ),
             ],
           ),

@@ -308,9 +308,6 @@ class _V2SemaianConnectedDetailPageState
                     date: apiDate(_item.tanggalSemai),
                     seedCount: hasil.jumlahBenih,
                     note: hasil.keterangan ?? '',
-                    // Tandai selesai hanya bila status berubah; tidak ada jalan
-                    // balik karena form ubah disembunyikan untuk semaian selesai.
-                    status: hasil.selesai && !_item.selesai ? 'selesai' : null,
                   ),
                 );
           },

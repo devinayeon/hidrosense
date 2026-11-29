@@ -418,3 +418,19 @@ yang dicatat dengan status apa adanya.
 | MC-FIX-80b | Keluar dari Detail kerusakan tanpa ubah tidak memunculkan toast | Tanaman rusak → ketuk satu laporan → langsung tekan "Kembali" tanpa menekan "Ubah kerusakan" | `FIXED di kode, belum diuji ulang di HP` — tidak ada pop-up "Perubahan tersimpan"; daftar tidak berubah. Sesudah benar-benar mengubah, toast tetap muncul |
 | MC-FIX-80c | Daftar estimasi panen dikelompokkan per meja | Tab Tanam → Panen → Estimasi; lihat header tiap kelompok | `FIXED di kode, belum diuji ulang di HP` — tiap meja punya header (mis. "Meja A2"); baris di bawahnya berisi tanaman + jumlah; meja tidak diulang di tiap baris |
 | MC-FIX-80d | Ketuk kartu estimasi → Detail tanaman; ada pengurut meja | Estimasi → ketuk kartu (belum siap dan siap panen) → cek halaman; lalu tekan chip "Nama meja" | `FIXED di kode, belum diuji ulang di HP` — ketukan kartu membuka Detail tanaman batch itu (bukan Detail meja / form Catat panen); chip "Nama meja" mengurutkan kelompok A–Z, "Terdekat panen" mengembalikan bawaan |
+
+---
+
+> Sesi 18 (29 Nov 2026): Beranda tidak reload saat resume, loading tombol
+> navigasi, status semaian dihapus, stok obat di rekomendasi, dan skeleton
+> Detail tanaman dari uji manual client. Status **`FIXED di kode, belum diuji
+> ulang di HP`**. **Tidak** ada baris baru yang ditulis `PASS`.
+
+| Kode | Perbaikan | Langkah uji di HP | Status |
+|---|---|---|---|
+| MC-FIX-81a | Beranda tidak memuat ulang saat laci notifikasi dibuka/tutup | Di Beranda, tarik laci notifikasi lalu tutup; ulangi beberapa kali | `FIXED di kode, belum diuji ulang di HP` — Beranda tidak jatuh ke skeleton/loading dan data tidak diambil ulang. Tarik-turun dan tombol muat ulang tetap menyegarkan |
+| MC-FIX-81a2 | Resume dari latar tidak memuat ulang terus-menerus | Beranda → tekan Home (aplikasi ke latar) → buka lagi, dua kali dalam semenit; lalu tunggu >60 detik dan buka lagi | `FIXED di kode, belum diuji ulang di HP` — kembali dalam 60 detik tidak memuat ulang; setelah lewat 60 detik data disegarkan sekali |
+| MC-FIX-81b | Tombol navigasi menampilkan loading saat perpindahan lambat | Jaringan lambat, lalu tekan: Tambah semaian, Tambah meja, Catat panen, Tambah barang, Foto tanaman, Riwayat rotasi, Ubah profil (Akun saya), Tambah pegawai, Catat penjualan | `FIXED di kode, belum diuji ulang di HP` — tombol menampilkan spinner dan tidak bisa ditekan ganda selama menunggu/preload; setelah layar tujuan terbuka, spinner berhenti |
+| MC-FIX-81c | Ubah semaian tanpa isian status | Tab Tanam → Semaian → ketuk satu semaian → Ubah; lihat isian | `FIXED di kode, belum diuji ulang di HP` — tidak ada kolom "Status" dan tidak ada pilihan "Selesai"; menyimpan hanya mengubah jumlah benih & keterangan |
+| MC-FIX-81d | Stok obat tampil pada saran obat | Rawat → Foto tanaman → pindai daun → Simpan dan minta saran obat; lihat kartu rekomendasi dan "Urutan rotasi" | `FIXED di kode, belum diuji ulang di HP` — di bawah judul obat teratas ada "Stok: …" (atau "Stok habis") bila barangnya ada di inventaris; langkah rotasi yang obatnya cocok juga menampilkan stok, langkah lain tidak |
+| MC-FIX-81e | Detail tanaman dari dashboard Panen memakai skeleton | Tab Tanam → Panen → Estimasi → ketuk satu kartu (jaringan lambat) | `FIXED di kode, belum diuji ulang di HP` — saat data batch belum termuat tampil kerangka halaman (bukan spinner berputar); setelah data tiba tampil Detail tanaman |

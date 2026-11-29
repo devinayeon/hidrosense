@@ -16,6 +16,7 @@ import '../widgets/v2_error_state.dart';
 import '../widgets/v2_group_list.dart';
 import '../widgets/v2_icon.dart';
 import '../widgets/v2_list_item.dart';
+import '../widgets/v2_navigation_button.dart';
 import '../widgets/v2_skeleton.dart';
 import '../widgets/v2_stock_item.dart';
 import '../widgets/v2_refresh_button.dart';
@@ -286,7 +287,7 @@ class _V2RawatTabViewState extends State<V2RawatTabView> {
             children: [
               const Expanded(child: Text('Pindaian terbaru', style: V2Type.h2)),
               if (widget.onOpenRotasi != null)
-                V2Button(
+                V2NavigationButton(
                   label: 'Riwayat rotasi',
                   type: V2ButtonType.ghost,
                   expand: false,
@@ -330,7 +331,7 @@ class _V2RawatTabViewState extends State<V2RawatTabView> {
       toast: widget.toast,
       toastTone: widget.toastTone,
       actions: [
-        V2Button(
+        V2NavigationButton(
           label: 'Foto tanaman',
           onPressed: widget.onFotoTanaman ?? () {},
         ),

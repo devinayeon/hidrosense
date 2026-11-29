@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../core/app_resume.dart';
 import '../core/business_date.dart';
 import '../data/models/nursery_record.dart';
 import '../data/models/transfer_record.dart';
@@ -449,8 +450,9 @@ final connectedNurseryProvider =
       }
 
       schedule();
-      final lifecycle = AppLifecycleListener(
-        onResume: () {
+      final lifecycle = AppResumeRefresher(
+        clock: clock,
+        onRefresh: () {
           if (vm.mounted) unawaited(vm.refresh());
         },
       );

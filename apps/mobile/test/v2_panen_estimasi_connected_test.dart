@@ -5,6 +5,7 @@
 // Bukti gagal di kode lama: `V2PanenConnectedTab` meneruskan ketukan ke
 // `bukaDetailMeja` (baris belum siap) / form "Catat panen" (baris siap), dan
 // daftar estimasi belum dikelompokkan per meja.
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -15,6 +16,7 @@ import 'package:hidrosense_mobile/data/models/transfer_record.dart';
 import 'package:hidrosense_mobile/data/services/api_client.dart';
 import 'package:hidrosense_mobile/viewmodels/session_viewmodel.dart';
 import 'package:hidrosense_mobile/viewmodels/v2_sync_queue.dart';
+import 'package:hidrosense_mobile/views/v2/components/v2_detail_tanaman_skeleton.dart';
 import 'package:hidrosense_mobile/views/v2/connected/v2_meja_connected.dart';
 import 'package:hidrosense_mobile/views/v2/connected/v2_panen_connected.dart';
 import 'package:hidrosense_mobile/views/v2/pages/v2_detail_tanaman_page.dart';
@@ -53,7 +55,11 @@ const _user = SessionUser(
 );
 
 /// Batch di meja backend "1" (kode B7); [sisaHari] menentukan siap panen.
-Future<void> _pump(WidgetTester tester, {required int sisaHari}) async {
+Future<void> _pump(
+  WidgetTester tester, {
+  required int sisaHari,
+  Future<List<TransferRecord>>? transfersFuture,
+}) async {
   tester.view.physicalSize = const Size(390, 900);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -114,9 +120,13 @@ Future<void> _pump(WidgetTester tester, {required int sisaHari}) async {
         // Detail tanaman membaca batch dari provider ini; samakan dengan batch
         // estimasi (id "9" di meja "1").
         v2AllTransfersProvider.overrideWith(
-          (ref) async => [
-            TransferRecord.fromJson(harvestTransferJson(id: '9', active: 30)),
-          ],
+          (ref) =>
+              transfersFuture ??
+              Future.value([
+                TransferRecord.fromJson(
+                  harvestTransferJson(id: '9', active: 30),
+                ),
+              ]),
         ),
         v2AllSowingsProvider.overrideWith(
           (ref) async => const <SowingRecord>[],
@@ -196,6 +206,30 @@ void main() {
         isNot('Meja B7'),
         reason: 'meja tidak diulang di subjudul karena sudah jadi header',
       );
+    },
+  );
+
+  testWidgets(
+    'Detail tanaman menampilkan skeleton, bukan spinner, saat batch belum termuat',
+    (tester) async {
+      final tertunda = Completer<List<TransferRecord>>();
+      await _pump(tester, sisaHari: 20, transfersFuture: tertunda.future);
+
+      await tester.tap(find.byType(V2StockItem).first);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      expect(find.byType(V2DetailTanamanSkeleton), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(find.text('Detail tanaman'), findsOneWidget);
+
+      tertunda.complete([
+        TransferRecord.fromJson(harvestTransferJson(id: '9', active: 30)),
+      ]);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(V2DetailTanamanSkeleton), findsNothing);
+      expect(find.byType(V2DetailTanamanPage), findsOneWidget);
     },
   );
 }

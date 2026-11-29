@@ -14,7 +14,7 @@ import '../v2_roles.dart';
 import '../widgets/v2_app_bar.dart';
 import '../widgets/v2_badge.dart';
 import '../widgets/v2_banner.dart';
-import '../widgets/v2_button.dart';
+import '../widgets/v2_navigation_button.dart';
 import '../widgets/v2_chip.dart';
 import '../widgets/v2_error_state.dart';
 import '../widgets/v2_group_list.dart';
@@ -432,7 +432,7 @@ class _V2PanenTabViewState extends State<V2PanenTabView> {
       toast: widget.toast,
       toastTone: widget.toastTone,
       actions: [
-        V2Button(
+        V2NavigationButton(
           label: kosong ? 'Lihat semaian' : 'Catat panen',
           onPressed: kosong
               ? (widget.onLihatSemaian ?? () {})

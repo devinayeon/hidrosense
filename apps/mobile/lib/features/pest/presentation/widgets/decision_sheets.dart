@@ -8,24 +8,10 @@ import '../../../../data/models/inventory_record.dart';
 import '../../../../viewmodels/connected_inventory_viewmodel.dart';
 import '../../../../viewmodels/session_viewmodel.dart';
 import '../../data/pest_models.dart';
+import '../../data/stock_option.dart';
 import 'recommendation_card.dart';
 
-/// Barang inventaris aktif yang bisa dipilih sebagai bahan saat menerima.
-class StockOption {
-  const StockOption({
-    required this.id,
-    required this.name,
-    required this.unit,
-    this.katalogId,
-  });
-
-  final String id;
-  final String name;
-  final String unit;
-
-  /// Obat katalog yang ditautkan ke barang ini; null untuk nutrisi atau obat tanpa tautan.
-  final String? katalogId;
-}
+export '../../data/stock_option.dart';
 
 /// Barang yang tertaut ke obat yang disarankan ditaruh paling atas; urutan lain tetap.
 ///
@@ -70,13 +56,18 @@ bool bolehPotongStokRecord(InventoryRecord item) =>
     _jenisCocok(item.category);
 
 /// Daftar stok yang boleh dipilih dari [records] aktif (D-29/D-31).
-List<StockOption> stockOptionsDari(
-  Iterable<InventoryRecord> records,
-) => <StockOption>[
-  for (final r in records)
-    if (r.active && bolehPotongStokRecord(r))
-      StockOption(id: r.id, name: r.name, unit: r.unit, katalogId: r.katalogId),
-];
+List<StockOption> stockOptionsDari(Iterable<InventoryRecord> records) =>
+    <StockOption>[
+      for (final r in records)
+        if (r.active && bolehPotongStokRecord(r))
+          StockOption(
+            id: r.id,
+            name: r.name,
+            unit: r.unit,
+            katalogId: r.katalogId,
+            balance: r.balance,
+          ),
+    ];
 
 /// Barang aktif dari inventaris yang sudah dimuat aplikasi. Kosong bila pengguna tidak boleh
 /// memotong stok (backend mensyaratkan `inventaris:write`) atau belum ada sesi: provider
@@ -316,6 +307,7 @@ class DecidableRecommendationCard extends ConsumerWidget {
     return RecommendationCard(
       recommendation: recommendation,
       collapsible: collapsible,
+      stock: stock,
       onAccept: () async {
         final decision = await showAcceptSheet(
           context,

@@ -10,7 +10,7 @@ import '../components/v2_akun_employee_store.dart';
 import '../components/v2_akun_menu_group.dart';
 import '../theme/v2_tokens.dart';
 import '../widgets/v2_app_bar.dart';
-import '../widgets/v2_button.dart';
+import '../widgets/v2_navigation_button.dart';
 import '../widgets/v2_error_state.dart';
 import '../widgets/v2_refresh_button.dart';
 import '../widgets/v2_select_field.dart';
@@ -230,7 +230,10 @@ class _V2EmployeeListPageState extends State<V2EmployeeListPage> {
                 safeBottom: true,
                 toast: _toast,
                 actions: [
-                  V2Button(label: 'Tambah pegawai', onPressed: _openCreate),
+                  V2NavigationButton(
+                    label: 'Tambah pegawai',
+                    onPressed: _openCreate,
+                  ),
                 ],
               ),
             ],

@@ -11,7 +11,7 @@ import '../theme/v2_tokens.dart';
 import '../v2_roles.dart';
 import '../widgets/v2_app_bar.dart';
 import '../widgets/v2_banner.dart';
-import '../widgets/v2_button.dart';
+import '../widgets/v2_navigation_button.dart';
 import '../widgets/v2_chip.dart';
 import '../widgets/v2_error_state.dart';
 import '../widgets/v2_group_list.dart';
@@ -287,7 +287,10 @@ class _V2MejaTabViewState extends State<V2MejaTabView> {
       toast: widget.toast,
       toastTone: widget.toastTone,
       actions: [
-        V2Button(label: 'Tambah meja', onPressed: widget.onAdd ?? () {}),
+        V2NavigationButton(
+          label: 'Tambah meja',
+          onPressed: widget.onAdd ?? () {},
+        ),
       ],
     );
   }
