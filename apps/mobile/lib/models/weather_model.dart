@@ -49,6 +49,10 @@ class WeatherData {
   final List<PrakiraanHarian> prakiraanHarian;
   final String lastUpdated;
 
+  /// Prakiraan dari cache server saat BMKG tidak terjangkau; angkanya bisa
+  /// sudah berubah dan UI menandainya.
+  final bool stale;
+
   const WeatherData({
     required this.lokasi,
     required this.kota,
@@ -63,5 +67,6 @@ class WeatherData {
     required this.arahAngin,
     required this.prakiraanHarian,
     required this.lastUpdated,
+    this.stale = false,
   });
 }
