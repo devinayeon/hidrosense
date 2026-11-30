@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import '../../models/weather_location.dart';
+import '../../models/weather_model.dart';
 import '../services/api_client.dart';
 import '../services/local_kv_store.dart';
 
@@ -85,12 +86,21 @@ class WeatherLocationRepository {
 
   /// Prakiraan BMKG lewat backend (disimpan sementara di server, juga saat
   /// BMKG gangguan). Cadangan bila BMKG tidak terjangkau langsung dari HP.
-  Future<Map<String, dynamic>> forecastViaServer(String adm4) async {
+  ///
+  /// [ServerForecast.fetchedAt] dan [ServerForecast.stale] datang dari `meta`
+  /// jawaban backend, supaya data cache yang lama tidak tampil sebagai baru.
+  Future<ServerForecast> forecastViaServer(String adm4) async {
     final response = await _api.get('weather/forecast', query: {'adm4': adm4});
     final data = response['data'];
     if (data is! Map<String, dynamic>) {
       throw const FormatException('Prakiraan dari layanan tidak valid.');
     }
-    return data;
+    final meta = response['meta'];
+    final fetchedRaw = meta is Map ? meta['fetched_at'] : null;
+    return ServerForecast(
+      body: data,
+      stale: meta is Map && meta['stale'] == true,
+      fetchedAt: fetchedRaw is String ? DateTime.tryParse(fetchedRaw) : null,
+    );
   }
 }

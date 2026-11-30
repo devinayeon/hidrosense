@@ -9,6 +9,7 @@ import 'package:hidrosense_mobile/data/services/bmkg_weather_service.dart';
 import 'package:hidrosense_mobile/data/services/device_locator.dart';
 import 'package:hidrosense_mobile/data/services/local_kv_store.dart';
 import 'package:hidrosense_mobile/models/weather_location.dart';
+import 'package:hidrosense_mobile/models/weather_model.dart';
 import 'package:hidrosense_mobile/viewmodels/session_viewmodel.dart';
 import 'package:hidrosense_mobile/viewmodels/v2_sync_status.dart';
 import 'package:hidrosense_mobile/viewmodels/weather_location_viewmodel.dart';
@@ -200,7 +201,7 @@ void main() {
         client: MockClient((_) async => throw http.ClientException('putus')),
         serverFallback: (adm4) async {
           fallbackFor = adm4;
-          return bmkgWeatherFixture();
+          return ServerForecast(body: bmkgWeatherFixture());
         },
       );
       addTearDown(service.close);
@@ -210,6 +211,30 @@ void main() {
       expect(fallbackFor, '35.09.12.2002');
       expect(data.suhu, 29);
     });
+
+    test(
+      'cadangan backend terpakai: label pembaruan memakai waktu server, bukan waktu muat HP',
+      () async {
+        final service = BmkgWeatherService(
+          adm4: '35.09.12.2002',
+          client: MockClient((_) async => http.Response('x', 503)),
+          serverFallback: (_) async => ServerForecast(
+            body: bmkgWeatherFixture(),
+            stale: true,
+            // Server mengambil data 6 jam sebelum HP memintanya.
+            fetchedAt: DateTime.utc(2026, 10, 24, 22, 0),
+          ),
+        );
+        addTearDown(service.close);
+
+        final data = await service.fetchWeather(
+          fetchedAt: DateTime.utc(2026, 10, 25, 4, 0),
+        );
+
+        // 22:00 UTC + 7 = 05:00 WIB (waktu data), bukan 11:00 WIB (waktu muat).
+        expect(data.lastUpdated, '25 Okt 2026 • 05:00 WIB');
+      },
+    );
 
     test(
       'BMKG dan backend sama-sama gagal: galat BMKG yang dilaporkan',
@@ -237,7 +262,7 @@ void main() {
       final service = BmkgWeatherService(
         adm4: '35.09.12.2002',
         client: MockClient((_) async => http.Response('x', 503)),
-        serverFallback: (_) async => gambirBody(),
+        serverFallback: (_) async => ServerForecast(body: gambirBody()),
       );
       addTearDown(service.close);
       await expectLater(

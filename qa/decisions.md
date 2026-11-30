@@ -595,3 +595,40 @@ Status implementasi: `mcdocs/qa-sesi7-tasks.md`; permintaan backend:
   (`Batal` masih tampil, pesan stok lama, overlay `pest-detection-overlay` masih
   ada).
 - **Status:** FIXED di kode, belum diuji ulang di HP (MC-FIX-84a..d).
+
+## D-55 — Toast sukses hijau muda & teks tanpa garis bawah (30 Nov 2026)
+- **Konteks:** client meninjau ulang toast atas dari D-54. Teks pesan tampak
+  bergaris bawah, dan blok hijau tua terasa berat untuk umpan balik sukses.
+- **Keputusan:** latar tone sukses diganti `V2Colors.green100` (hijau muda);
+  ikon dan teks memakai `V2Colors.green700` agar tetap kontras. Tone galat
+  (merah) dan info (charcoal) tidak berubah. Penyebab garis bawah: toast hidup
+  di root `Overlay` di luar `Material`, jadi `Text` mewarisi `DefaultTextStyle`
+  bawaan WidgetsApp (kuning, garis bawah ganda). Gaya teks sekarang dipaku
+  dengan `decoration: TextDecoration.none`.
+- **Batas:** FE saja; token warna tidak ditambah/diubah, hanya pemakaian.
+- **Bukti:** `test/v2_top_toast_test.dart` +2 kasus (latar hijau muda & teks
+  tanpa garis bawah; galat/info tetap teks terang) → 7 lulus. `flutter analyze`
+  bersih.
+- **Status:** FIXED di kode, belum diuji ulang di HP (MC-FIX-85).
+
+## D-56 — Audit fitur Cuaca & saran cuaca (30 Nov 2026)
+- **Konteks:** client meminta kepastian fitur Cuaca beserta "saran cuaca" aman
+  dan lengkap, bukan sekadar perubahan kode.
+- **Hasil audit:** alur muat (memuat / galat / data lama), pemilihan lokasi
+  (GPS + cari provinsi→desa, izin GPS, desa terdekat diberi tahu lewat toast),
+  validasi respons BMKG (`adm4` harus sama, slot tidak lengkap ditolak), dan
+  aturan saran (fuzzy, batas 0,5/0,7, urut derajat, label Penting/Rutin,
+  kalimat "keputusan tetap di tangan Anda") konsisten dan teruji. Backend
+  menyimpan cache, menandai `meta.stale`, dan menolak jawaban desa lain.
+  Tidak ditemukan cacat yang membuat saran salah arah.
+- **Perbaikan yang diambil:** saat HP tidak bisa menjangkau BMKG dan backend
+  dipakai sebagai cadangan, label "Diperbarui" dulu memakai waktu muat HP
+  sehingga cache server berumur sampai 6 jam bisa tampak baru. Kini
+  `weather/forecast` meneruskan `meta.fetched_at` lewat `ServerForecast`, dan
+  `parseBmkgWeather(updatedAt:)` memakai waktu server untuk label.
+- **Batas:** FE + pemakaian `meta` yang sudah ada; kontrak backend tidak
+  berubah.
+- **Bukti:** `test/weather_location_test.dart` +1 kasus (label memakai waktu
+  server, bukan waktu muat); seluruh 60 uji cuaca + toast lulus;
+  `flutter analyze` bersih.
+- **Status:** AUDITED + FIXED di kode untuk label basi; belum diuji ulang di HP.

@@ -473,3 +473,12 @@ yang dicatat dengan status apa adanya.
 | MC-FIX-84b | Stok minimum boleh sama, tidak boleh lebih | Stok → Tambah barang → isi stok awal 5, stok minimum 5 → Simpan; ulangi dengan minimum 6 | `FIXED di kode, belum diuji ulang di HP` — minimum 5 tersimpan; minimum 6 ditolak dengan pesan "Stok minimum tidak boleh lebih dari stok awal." Aturan sama saat Ubah barang (vs stok tersedia) |
 | MC-FIX-84c | Alert proses muncul melayang di atas, hilang otomatis | Simpan/arsipkan/catat apa pun (berhasil) lalu ulangi dengan memicu galat | `FIXED di kode, belum diuji ulang di HP` — pesan tampil sebagai kartu melayang **di atas** layar (lebih besar, ada ikon), hijau untuk sukses / merah untuk galat, hilang sendiri ± 3 detik; bukan kotak SnackBar di bawah |
 | MC-FIX-84d | Foto hasil scan tanpa kotak/label hama | Rawat → Foto tanaman → Kamera/Galeri → pindai foto dengan banyak hama | `FIXED di kode, belum diuji ulang di HP` — foto tampil bersih, **tanpa kotak merah/biru dan tanpa label nama hama + %**; rincian hama tetap ada di kartu hasil di bawah foto |
+
+> Sesi 22 (30 Nov 2026): penyesuaian tampilan toast atas dan audit cuaca dari
+> tinjauan client. Status **`FIXED di kode, belum diuji ulang di HP`**.
+> **Tidak** ada baris baru yang ditulis `PASS`.
+
+| Kode | Perbaikan | Langkah uji di HP | Status |
+|---|---|---|---|
+| MC-FIX-85 | Toast sukses hijau muda tanpa garis bawah | Simpan/arsipkan/catat apa pun sampai toast sukses muncul; ulangi dengan memicu galat | `FIXED di kode, belum diuji ulang di HP` — kartu toast sukses berlatar **hijau muda** dengan teks+ikon hijau tua **tanpa garis bawah**; toast galat tetap merah dan info tetap charcoal, keduanya teks putih |
+| MC-FIX-86 | Label "Diperbarui" saat cuaca lewat cadangan backend | Matikan jaringan HP agar BMKG tak terjangkau sementara backend masih hidup, buka Cuaca | `FIXED di kode, belum diuji ulang di HP` — label memakai waktu server mengambil data (bukan waktu HP meminta), jadi data cache tidak tampil seolah baru; saran cuaca tetap muncul |
