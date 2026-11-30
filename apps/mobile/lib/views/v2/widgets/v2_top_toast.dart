@@ -176,10 +176,19 @@ class V2TopToast extends StatelessWidget {
   final String message;
   final V2ToastTone tone;
 
+  /// Latar toast. Sukses memakai hijau muda supaya terasa ringan, bukan blok
+  /// hijau tua; galat dan info tetap pekat agar tetap menonjol.
   Color get _background => switch (tone) {
-    V2ToastTone.success => V2Colors.green700,
+    V2ToastTone.success => V2Colors.green100,
     V2ToastTone.error => V2Colors.red700,
     V2ToastTone.info => V2Colors.ink,
+  };
+
+  /// Warna ikon dan teks yang kontras dengan latar.
+  Color get _foreground => switch (tone) {
+    V2ToastTone.success => V2Colors.green700,
+    V2ToastTone.error => V2Colors.white,
+    V2ToastTone.info => V2Colors.white,
   };
 
   V2IconName get _icon => switch (tone) {
@@ -204,12 +213,18 @@ class V2TopToast extends StatelessWidget {
         ),
         child: Row(
           children: [
-            V2Icon(_icon, color: V2Colors.white),
+            V2Icon(_icon, color: _foreground),
             const SizedBox(width: V2Space.sm),
             Expanded(
               child: Text(
                 message,
-                style: V2Type.bodyStrong.copyWith(color: V2Colors.white),
+                // Toast hidup di root Overlay, di luar Material, jadi tanpa
+                // `decoration: none` teks mewarisi gaya bawaan WidgetsApp yang
+                // bergaris bawah. Dipaku eksplisit agar tidak muncul.
+                style: V2Type.bodyStrong.copyWith(
+                  color: _foreground,
+                  decoration: TextDecoration.none,
+                ),
               ),
             ),
           ],

@@ -5,7 +5,9 @@
 // Bukti gagal di kode lama: tidak ada widget ber-kunci `v2-top-toast`, dan
 // umpan balik proses muncul sebagai `SnackBar`.
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hidrosense_mobile/views/v2/theme/v2_tokens.dart';
 import 'package:hidrosense_mobile/views/v2/widgets/v2_top_toast.dart';
 
 Future<void> _pumpHost(
@@ -120,5 +122,71 @@ void main() {
     dismissV2TopToast();
     await tester.pumpAndSettle();
     expect(find.byKey(V2TopToast.toastKey), findsNothing);
+  });
+
+  // Permintaan client 30 Nov 2026: latar toast sukses memakai hijau yang lebih
+  // muda, dan teksnya tidak boleh bergaris bawah. Toast hidup di root Overlay
+  // (di luar Material), jadi tanpa `decoration: TextDecoration.none` teks
+  // mewarisi garis bawah kuning bawaan WidgetsApp.
+  testWidgets('toast sukses: latar hijau muda, teks tanpa garis bawah', (
+    tester,
+  ) async {
+    await _pumpHost(
+      tester,
+      (context) => showV2TopToast(context, 'Barang ditambahkan.'),
+    );
+    await tester.tap(find.text('buka'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
+
+    final container = tester.widget<Container>(find.byKey(V2TopToast.toastKey));
+    final decoration = container.decoration! as BoxDecoration;
+    expect(decoration.color, V2Colors.green100);
+    expect(decoration.color, isNot(V2Colors.green700));
+
+    // Yang benar-benar digambar, bukan sekadar properti widget.
+    final paragraph = tester.renderObject<RenderParagraph>(
+      find.text('Barang ditambahkan.'),
+    );
+    expect(paragraph.text.style?.decoration, TextDecoration.none);
+    // Teks tetap hijau tua agar kontras dengan latar muda.
+    expect(paragraph.text.style?.color, V2Colors.green700);
+  });
+
+  testWidgets('toast galat dan info tetap teks terang di latar pekat', (
+    tester,
+  ) async {
+    Future<void> periksa(
+      void Function(BuildContext context) tampilkan,
+      String pesan,
+      Color latar,
+    ) async {
+      await _pumpHost(tester, tampilkan);
+      await tester.tap(find.text('buka'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 250));
+
+      final container = tester.widget<Container>(
+        find.byKey(V2TopToast.toastKey),
+      );
+      expect((container.decoration! as BoxDecoration).color, latar);
+      final paragraph = tester.renderObject<RenderParagraph>(find.text(pesan));
+      expect(paragraph.text.style?.color, V2Colors.white);
+      expect(paragraph.text.style?.decoration, TextDecoration.none);
+
+      dismissV2TopToast();
+      await tester.pumpAndSettle();
+    }
+
+    await periksa(
+      (context) => showV2ErrorToast(context, 'Arsip gagal diproses.'),
+      'Arsip gagal diproses.',
+      V2Colors.red700,
+    );
+    await periksa(
+      (context) => showV2InfoToast(context, 'Memakai desa terdekat.'),
+      'Memakai desa terdekat.',
+      V2Colors.ink,
+    );
   });
 }
