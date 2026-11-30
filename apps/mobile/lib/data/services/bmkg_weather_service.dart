@@ -19,6 +19,22 @@ class BmkgWeatherException implements Exception {
   String toString() => message;
 }
 
+/// Jawaban cadangan backend: body BMKG dan metadata cache server.
+///
+/// [fetchedAt] adalah waktu server mengambil data dari BMKG, bukan waktu
+/// aplikasi menerimanya; saat [stale] true, waktu itu bisa beberapa jam lalu.
+class WeatherForecastResponse {
+  const WeatherForecastResponse({
+    required this.body,
+    this.stale = false,
+    this.fetchedAt,
+  });
+
+  final Map<String, dynamic> body;
+  final bool stale;
+  final DateTime? fetchedAt;
+}
+
 /// Klien prakiraan cuaca BMKG untuk satu desa/kelurahan.
 ///
 /// Kode wilayah ([adm4]) ditentukan pemanggil dari lokasi pilihan pengguna.
@@ -44,7 +60,7 @@ class BmkgWeatherService {
 
   /// Cadangan bila BMKG tidak terjangkau langsung dari HP: prakiraan yang
   /// sama lewat backend. Null berarti tanpa cadangan.
-  final Future<Map<String, dynamic>> Function(String adm4)? serverFallback;
+  final Future<WeatherForecastResponse> Function(String adm4)? serverFallback;
 
   Future<WeatherData> fetchWeather({DateTime? fetchedAt}) async {
     final response = await _load(fetchedAt ?? DateTime.now());
@@ -53,6 +69,8 @@ class BmkgWeatherService {
 
   Future<WeatherData> _load(DateTime fetchedAt) async {
     Map<String, dynamic> body;
+    var stale = false;
+    DateTime? dataFetchedAt;
     try {
       body = await _fetchDirect();
     } on BmkgWeatherException catch (direct) {
@@ -62,13 +80,21 @@ class BmkgWeatherService {
       final fallback = serverFallback;
       if (fallback == null) rethrow;
       try {
-        body = await fallback(adm4);
+        final response = await fallback(adm4);
+        body = response.body;
         _requireSameLocation(body);
+        stale = response.stale;
+        dataFetchedAt = response.fetchedAt;
       } catch (_) {
         throw direct;
       }
     }
-    return parseBmkgWeather(body, fetchedAt: fetchedAt);
+    return parseBmkgWeather(
+      body,
+      fetchedAt: fetchedAt,
+      dataFetchedAt: dataFetchedAt,
+      stale: stale,
+    );
   }
 
   Future<Map<String, dynamic>> _fetchDirect() async {
@@ -134,6 +160,8 @@ class BmkgWeatherService {
 WeatherData parseBmkgWeather(
   Map<String, dynamic> json, {
   required DateTime fetchedAt,
+  DateTime? dataFetchedAt,
+  bool stale = false,
 }) {
   final lokasi = _asMap(json['lokasi'], 'Lokasi BMKG tidak valid.');
   final data = json['data'];
@@ -179,6 +207,12 @@ WeatherData parseBmkgWeather(
       : 'Asia/Jakarta';
   final timezoneOffset = _parseTimezoneOffset(sourceLokasi['timezone']);
   final localNow = fetchedAt.toUtc().add(timezoneOffset);
+  // Waktu "Diperbarui" mengikuti kapan server mengambil data dari BMKG, bukan
+  // kapan aplikasi menerima cache lama. Pemilihan slot tetap memakai jam
+  // sekarang supaya "kondisi" adalah prakiraan untuk waktu pengguna.
+  final displayLocalNow = dataFetchedAt == null
+      ? localNow
+      : dataFetchedAt.toUtc().add(timezoneOffset);
   final current = _pickCurrent(slots, localNow);
   final todaySlots = slots
       .where((slot) => _sameDay(slot.localDateTime, localNow))
@@ -264,7 +298,8 @@ WeatherData parseBmkgWeather(
     kecepatanAngin: current.windSpeed,
     arahAngin: _windDirection(current.windDirection),
     prakiraanHarian: forecasts,
-    lastUpdated: _formatFetchedAt(localNow, timezone),
+    lastUpdated: _formatFetchedAt(displayLocalNow, timezone),
+    stale: stale,
   );
 }
 

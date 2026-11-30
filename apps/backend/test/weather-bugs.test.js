@@ -8,6 +8,7 @@ const BMKG = 'https://api.bmkg.go.id/publik/prakiraan-cuaca';
 const wilayah = {
   'provinces.json': [
     { code: '12', name: 'Sumatera Utara' },
+    { code: '16', name: 'Sumatera Selatan' },
     { code: '19', name: 'Kepulauan Bangka Belitung' },
     { code: '31', name: 'DKI Jakarta' },
     { code: '34', name: 'Daerah Istimewa Yogyakarta' },
@@ -15,6 +16,7 @@ const wilayah = {
     { code: '91', name: 'Papua' },
   ],
   'regencies/12.json': [{ code: '12.71', name: 'Kota Medan' }],
+  'regencies/16.json': [{ code: '16.71', name: 'Kota Palembang' }],
   'regencies/19.json': [{ code: '19.71', name: 'Kota Pangkal Pinang' }],
   'regencies/31.json': [
     { code: '31.01', name: 'Kabupaten Administrasi Kepulauan Seribu' },
@@ -33,6 +35,7 @@ const wilayah = {
     { code: '91.71', name: 'Kota Jayapura' },
   ],
   'districts/12.71.json': [{ code: '12.71.05', name: 'Medan Barat' }],
+  'districts/16.71.json': [{ code: '16.71.06', name: 'Ilir Timur Dua' }],
   'districts/19.71.json': [{ code: '19.71.01', name: 'Bukit Intan' }],
   'districts/31.01.json': [{ code: '31.01.01', name: 'Kepulauan Seribu Utara' }],
   'districts/31.71.json': [{ code: '31.71.01', name: 'Gambir' }],
@@ -45,6 +48,8 @@ const wilayah = {
   'districts/35.09.json': [
     { code: '35.09.12', name: 'Ambulu' },
     { code: '35.09.13', name: 'Wuluhan' },
+    { code: '35.09.20', name: 'Patrang' },
+    { code: '35.09.21', name: 'Sumbersari' },
   ],
   'districts/35.73.json': [
     { code: '35.73.01', name: 'Kedungkandang' },
@@ -53,6 +58,7 @@ const wilayah = {
   'districts/91.03.json': [{ code: '91.03.01', name: 'Sentani' }],
   'districts/91.71.json': [{ code: '91.71.02', name: 'Jayapura Selatan' }],
   'villages/12.71.05.json': [{ code: '12.71.05.1002', name: 'Silalas' }],
+  'villages/16.71.06.json': [{ code: '16.71.06.1003', name: 'Lawang Kidul' }],
   'villages/19.71.01.json': [{ code: '19.71.01.1001', name: 'Air Itam' }],
   'villages/31.01.01.json': [{ code: '31.01.01.1001', name: 'Pulau Panggang' }],
   'villages/31.71.01.json': [{ code: '31.71.01.1001', name: 'Gambir' }],
@@ -66,6 +72,12 @@ const wilayah = {
   ],
   'villages/35.09.13.json': [
     { code: '35.09.13.2002', name: 'Sumberejo' },
+  ],
+  'villages/35.09.20.json': [
+    { code: '35.09.20.1004', name: 'Patrang' },
+  ],
+  'villages/35.09.21.json': [
+    { code: '35.09.21.1005', name: 'Tegalgede' },
   ],
   'villages/35.73.01.json': [{ code: '35.73.01.1001', name: 'Kotalama' }],
   'villages/35.73.02.json': [{ code: '35.73.02.1002', name: 'Kauman' }],
@@ -99,7 +111,9 @@ function setupUpstream(options = {}) {
       return rows ? json({ data: rows }) : json({ message: 'not found' }, 404);
     }
     if (href.startsWith('https://nominatim.openstreetmap.org/reverse')) {
-      return json({ address: options.address ?? {} });
+      const zoom = new URL(href).searchParams.get('zoom');
+      const addr = options.addressByZoom ? (options.addressByZoom[zoom] ?? {}) : (options.address ?? {});
+      return json({ address: addr });
     }
     if (href.startsWith(BMKG)) {
       if (state.bmkgFails) return json({ message: 'down' }, 503);
@@ -354,7 +368,12 @@ test('spaced vs joined regency and district names match (Pangkalpinang / Bukitin
 
 test('regency scan returns 502 if every district lookup fails', async (t) => {
   const f = await createEnv(t, {
-    failWilayahPaths: ['villages/35.09.12.json', 'villages/35.09.13.json'],
+    failWilayahPaths: [
+      'villages/35.09.12.json',
+      'villages/35.09.13.json',
+      'villages/35.09.20.json',
+      'villages/35.09.21.json',
+    ],
     address: {
       country_code: 'id',
       state: 'Jawa Timur',
@@ -364,4 +383,63 @@ test('regency scan returns 502 if every district lookup fails', async (t) => {
   });
   const res = await f.get(f.petani, '/locate?lat=-8.4007&lon=113.6089');
   assert.equal(res.statusCode, 502, res.body);
+});
+
+test('Nominatim zoom=14 resolves urban Jember where zoom=18 only returned a road', async (t) => {
+  const f = await createEnv(t, {
+    addressByZoom: {
+      18: { country_code: 'id', state: 'Jawa Timur', county: 'Jember', city: 'Jember', road: 'gang mastrip 3' },
+      14: { country_code: 'id', state: 'Jawa Timur', county: 'Jember', village: 'Tegalgede' },
+    },
+  });
+  const res = await f.get(f.petani, '/locate?lat=-8.1598&lon=113.7231');
+  assert.equal(res.statusCode, 200, res.body);
+  assert.equal(res.json().data.adm4, '35.09.21.1005');
+  assert.equal(res.json().data.district, 'Sumbersari');
+});
+
+test('Nominatim zoom=12 fallback resolves kecamatan when zoom=14 village is a non-official kampung', async (t) => {
+  const f = await createEnv(t, {
+    addressByZoom: {
+      14: { country_code: 'id', state: 'Jawa Timur', county: 'Jember', village: 'Sumber Lor' },
+      12: { country_code: 'id', state: 'Jawa Timur', county: 'Jember', town: 'Patrang' },
+    },
+  });
+  const res = await f.get(f.petani, '/locate?lat=-8.1489&lon=113.7032');
+  assert.equal(res.statusCode, 200, res.body);
+  assert.equal(res.json().data.district, 'Patrang');
+  assert.equal(res.json().data.adm4, '35.09.20.1004');
+  assert.equal(res.json().data.approximate, true);
+});
+
+test('Roman numeral district names match Indonesian number words (Ilir Timur II -> Ilir Timur Dua)', async (t) => {
+  const f = await createEnv(t, {
+    address: {
+      country_code: 'id',
+      state: 'Sumatera Selatan',
+      city: 'Palembang',
+      city_district: 'Ilir Timur II',
+      neighbourhood: '03',
+    },
+  });
+  const res = await f.get(f.petani, '/locate?lat=-2.9761&lon=104.7754');
+  assert.equal(res.statusCode, 200, res.body);
+  assert.equal(res.json().data.district, 'Ilir Timur Dua');
+  assert.equal(res.json().data.adm4, '16.71.06.1003');
+  assert.equal(res.json().data.approximate, true);
+});
+
+test('regency-only Nominatim answer without village/district resolves approximate instead of 404', async (t) => {
+  const f = await createEnv(t, {
+    address: {
+      country_code: 'id',
+      state: 'Kepulauan Bangka Belitung',
+      city: 'Pangkalpinang',
+    },
+  });
+  const res = await f.get(f.petani, '/locate?lat=-2.1316&lon=106.1169');
+  assert.equal(res.statusCode, 200, res.body);
+  assert.equal(res.json().data.regency, 'Kota Pangkal Pinang');
+  assert.equal(res.json().data.adm4, '19.71.01.1001');
+  assert.equal(res.json().data.approximate, true);
 });

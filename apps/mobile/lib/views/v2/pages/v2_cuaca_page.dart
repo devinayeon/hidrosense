@@ -210,7 +210,8 @@ class _V2CuacaPageState extends State<V2CuacaPage> {
     if (widget.offline) return v2CuacaDataTerakhir;
     final data = widget.data;
     if (data == null) return v2CuacaDiperbarui;
-    return 'Diperbarui ${data.lastUpdated}. ${data.sumber}';
+    final prefix = data.stale ? 'Data terakhir' : 'Diperbarui';
+    return '$prefix ${data.lastUpdated}. ${data.sumber}';
   }
 
   Future<void> _bukaSheet() async {
@@ -255,10 +256,10 @@ class _V2CuacaPageState extends State<V2CuacaPage> {
         await retry();
       } finally {
         if (mounted) {
-          setState(() {
-            _memuat = false;
-            _bmkgGagal = false;
-          });
+          // Jangan hapus _bmkgGagal di sini: parent yang menentukan apakah
+          // percobaan berhasil. Bila gagal, galat harus tetap tampil, bukan
+          // jatuh ke data contoh galeri.
+          setState(() => _memuat = false);
         }
       }
       return;
@@ -353,6 +354,12 @@ class _V2CuacaPageState extends State<V2CuacaPage> {
       children: [
         if (widget.offline) ...[
           const V2Banner(message: 'Offline. Data tersimpan di HP.'),
+          const SizedBox(height: V2Space.lg),
+        ],
+        if (widget.data?.stale == true) ...[
+          const V2Banner(
+            message: 'Data prakiraan terakhir. BMKG sedang tidak terjangkau.',
+          ),
           const SizedBox(height: V2Space.lg),
         ],
         V2CuacaLokasiHeader(

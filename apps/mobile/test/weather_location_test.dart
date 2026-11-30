@@ -200,7 +200,7 @@ void main() {
         client: MockClient((_) async => throw http.ClientException('putus')),
         serverFallback: (adm4) async {
           fallbackFor = adm4;
-          return bmkgWeatherFixture();
+          return WeatherForecastResponse(body: bmkgWeatherFixture());
         },
       );
       addTearDown(service.close);
@@ -210,6 +210,27 @@ void main() {
       expect(fallbackFor, '35.09.12.2002');
       expect(data.suhu, 29);
     });
+
+    test(
+      'cadangan backend stale memakai waktu cache dan menandai data',
+      () async {
+        final service = BmkgWeatherService(
+          adm4: '35.09.12.2002',
+          client: MockClient((_) async => throw http.ClientException('putus')),
+          serverFallback: (_) async => WeatherForecastResponse(
+            body: bmkgWeatherFixture(),
+            stale: true,
+            fetchedAt: DateTime.utc(2026, 10, 25, 0, 0),
+          ),
+        );
+        addTearDown(service.close);
+        final data = await service.fetchWeather(
+          fetchedAt: DateTime.utc(2026, 10, 25, 1, 30),
+        );
+        expect(data.stale, isTrue);
+        expect(data.lastUpdated, '25 Okt 2026 • 07:00 WIB');
+      },
+    );
 
     test(
       'BMKG dan backend sama-sama gagal: galat BMKG yang dilaporkan',
@@ -237,7 +258,8 @@ void main() {
       final service = BmkgWeatherService(
         adm4: '35.09.12.2002',
         client: MockClient((_) async => http.Response('x', 503)),
-        serverFallback: (_) async => gambirBody(),
+        serverFallback: (_) async =>
+            WeatherForecastResponse(body: gambirBody()),
       );
       addTearDown(service.close);
       await expectLater(

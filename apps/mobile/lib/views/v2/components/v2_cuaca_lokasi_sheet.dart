@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../../data/services/api_client.dart';
@@ -148,10 +149,16 @@ class _V2CuacaLokasiSheetState extends State<V2CuacaLokasiSheet> {
         };
       });
     } catch (error) {
+      if (kDebugMode) {
+        debugPrint('[V2CuacaLokasiSheet] locate gagal: $error');
+      }
       if (!mounted) return;
       setState(() {
         _locating = false;
-        _locateError = error is ApiException && error.status == 404
+        _locateError =
+            error is ApiException &&
+                error.status == 404 &&
+                error.code == 'LOCATION_NOT_FOUND'
             ? 'Lokasi Anda tidak dikenali. Pilih wilayah di bawah.'
             : 'Lokasi belum bisa dicari. Periksa internet, atau pilih wilayah di bawah.';
       });

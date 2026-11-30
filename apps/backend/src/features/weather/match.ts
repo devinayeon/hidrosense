@@ -7,8 +7,21 @@ const noise = new Set([
 
 const typeNoise = new Set(['administrasi', 'adm', 'kecamatan', 'kec', 'desa', 'kelurahan', 'kel', 'provinsi', 'prov']);
 
+const numerals: Record<string, string> = {
+  i: 'satu', '1': 'satu',
+  ii: 'dua', '2': 'dua',
+  iii: 'tiga', '3': 'tiga',
+  iv: 'empat', '4': 'empat',
+  v: 'lima', '5': 'lima',
+};
+
 export function normalize(name: string): string {
-  return name.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter((word) => word && !noise.has(word)).join(' ');
+  const words = name.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter((word) => word && !noise.has(word));
+  for (let index = 1; index < words.length; index++) {
+    const mapped = numerals[words[index]];
+    if (mapped) words[index] = mapped;
+  }
+  return words.join(' ');
 }
 
 function normalizeWithType(name: string): string {
@@ -26,7 +39,7 @@ function provinceAlias(value: string): string {
   return value;
 }
 
-function usable(candidates: unknown[]): string[] {
+export function usable(candidates: unknown[]): string[] {
   const out: string[] = [];
   for (const value of candidates) {
     if (typeof value !== 'string') continue;

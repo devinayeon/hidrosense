@@ -7,6 +7,7 @@ import {
   matchRegion,
   normalize,
   type Region,
+  usable,
 } from './match.js';
 
 export type { Region };
@@ -153,13 +154,29 @@ export function createWeatherService(clock: () => number, deps: WeatherDeps = {}
     return results;
   }
 
+  async function reverseGeocode(lat: number, lon: number, zoom: number) {
+    const key = `geo:${zoom}:${lat.toFixed(3)},${lon.toFixed(3)}`;
+    return cached(key, GEOCODE_TTL_MS, () => getJson(
+      `${NOMINATIM}?format=jsonv2&addressdetails=1&zoom=${zoom}&accept-language=id&lat=${lat}&lon=${lon}`,
+      { 'User-Agent': USER_AGENT },
+    )) as Promise<{ address?: Record<string, unknown> }>;
+  }
+
+  function pickDistrict(districts: Region[], regencyPlain: string, address: Record<string, unknown>) {
+    const list: unknown[] = [address.municipality];
+    if (typeof address.city_district === 'string' && normalize(address.city_district) !== regencyPlain) {
+      list.push(address.city_district);
+    }
+    list.push(address.district, address.town);
+    if (typeof address.village === 'string' && address.village.trim()) {
+      list.push(address.suburb);
+    }
+    return matchRegion(districts, list);
+  }
+
   /** Posisi GPS ke desa/kelurahan berdasarkan daftar resmi Kemendagri. */
   async function locate(lat: number, lon: number) {
-    const key = `geo:${lat.toFixed(3)},${lon.toFixed(3)}`;
-    const body = await cached(key, GEOCODE_TTL_MS, () => getJson(
-      `${NOMINATIM}?format=jsonv2&addressdetails=1&zoom=18&accept-language=id&lat=${lat}&lon=${lon}`,
-      { 'User-Agent': USER_AGENT },
-    )) as { address?: Record<string, unknown> };
+    const body = await reverseGeocode(lat, lon, 14);
     const address = body?.address;
     const notFound = () => new ApiError(404, 'LOCATION_NOT_FOUND', 'Lokasi tidak dikenali. Pilih wilayah secara manual.');
     if (!address || String(address.country_code ?? '').toLowerCase() !== 'id') throw notFound();
@@ -171,16 +188,10 @@ export function createWeatherService(clock: () => number, deps: WeatherDeps = {}
     const districts = await regions('district', regency.id);
 
     const regencyPlain = normalize(regency.name);
-    const districtCandidates: unknown[] = [address.municipality];
-    if (typeof address.city_district === 'string' && normalize(address.city_district) !== regencyPlain) {
-      districtCandidates.push(address.city_district);
-    }
-    districtCandidates.push(address.district, address.town);
-    if (typeof address.village === 'string' && address.village.trim()) {
-      districtCandidates.push(address.suburb);
-    }
-    const district = matchRegion(districts, districtCandidates);
+    const district = pickDistrict(districts, regencyPlain, address);
     const villageNames = [address.village, address.suburb, address.neighbourhood, address.quarter, address.hamlet];
+    const hasRawVillage = villageNames.some((value) => typeof value === 'string' && value.trim().length > 0);
+    const hasVillageName = usable(villageNames).length > 0;
 
     type Found = { district: Region; village: Region };
     let found: Found | undefined;
@@ -196,21 +207,49 @@ export function createWeatherService(clock: () => number, deps: WeatherDeps = {}
         approximate = true;
       }
     } else {
-      let failed = 0;
-      const scanned = await inBatches(districts, SCAN_CONCURRENCY, async (item) => {
+      if (hasVillageName) {
+        let failed = 0;
+        const scanned = await inBatches(districts, SCAN_CONCURRENCY, async (item) => {
+          try {
+            return { district: item, villages: await regions('village', item.id) };
+          } catch {
+            failed += 1;
+            return { district: item, villages: [] as Region[] };
+          }
+        });
+        if (districts.length > 0 && failed === districts.length) throw upstreamDown();
+        const pick = (near: boolean) => scanned.flatMap(({ district: item, villages }) =>
+          matchAll(villages, villageNames, near).map((village) => ({ district: item, village })));
+        const candidates = pick(false);
+        const chosen = candidates.length ? candidates : pick(true);
+        if (chosen.length) found = await nearest(chosen, lat, lon);
+      }
+      if (!found) {
         try {
-          return { district: item, villages: await regions('village', item.id) };
-        } catch {
-          failed += 1;
-          return { district: item, villages: [] as Region[] };
+          const broader = await reverseGeocode(lat, lon, 12);
+          const z12District = broader?.address ? pickDistrict(districts, regencyPlain, broader.address) : undefined;
+          if (z12District) {
+            const villages = await regions('village', z12District.id);
+            if (villages.length) {
+              found = await nearest(villages.map((village) => ({ district: z12District, village })), lat, lon);
+              approximate = true;
+            }
+          }
+        } catch { /* fallback zoom=12 bersifat opsional */ }
+      }
+      if (!found && !hasRawVillage && districts.length) {
+        const sample = await inBatches(districts.slice(0, MAX_CANDIDATES), SCAN_CONCURRENCY, async (item) => {
+          try {
+            const villages = await regions('village', item.id);
+            return villages[0] ? { district: item, village: villages[0] } : null;
+          } catch { return null; }
+        });
+        const reps = sample.filter((item): item is Found => item !== null);
+        if (reps.length) {
+          found = await nearest(reps, lat, lon);
+          approximate = true;
         }
-      });
-      if (districts.length > 0 && failed === districts.length) throw upstreamDown();
-      const pick = (near: boolean) => scanned.flatMap(({ district: item, villages }) =>
-        matchAll(villages, villageNames, near).map((village) => ({ district: item, village })));
-      const candidates = pick(false);
-      const chosen = candidates.length ? candidates : pick(true);
-      if (chosen.length) found = await nearest(chosen, lat, lon);
+      }
     }
     if (!found?.village.adm4) throw notFound();
     return {
