@@ -481,4 +481,4 @@ yang dicatat dengan status apa adanya.
 | Kode | Perbaikan | Langkah uji di HP | Status |
 |---|---|---|---|
 | MC-FIX-85 | Toast sukses hijau muda tanpa garis bawah | Simpan/arsipkan/catat apa pun sampai toast sukses muncul; ulangi dengan memicu galat | `FIXED di kode, belum diuji ulang di HP` — kartu toast sukses berlatar **hijau muda** dengan teks+ikon hijau tua **tanpa garis bawah**; toast galat tetap merah dan info tetap charcoal, keduanya teks putih |
-| MC-FIX-86 | Label "Diperbarui" saat cuaca lewat cadangan backend | Matikan jaringan HP agar BMKG tak terjangkau sementara backend masih hidup, buka Cuaca | `FIXED di kode, belum diuji ulang di HP` — label memakai waktu server mengambil data (bukan waktu HP meminta), jadi data cache tidak tampil seolah baru; saran cuaca tetap muncul |
+| MC-FIX-86 | Label "Data terakhir" saat cuaca lewat cadangan backend | Matikan jaringan HP agar BMKG tak terjangkau sementara backend masih hidup, buka Cuaca | `FIXED di kode, belum diuji ulang di HP` — label berubah menjadi "Data terakhir" dan muncul banner "Data prakiraan terakhir. BMKG sedang tidak terjangkau."; bukan "Diperbarui" seolah baru |

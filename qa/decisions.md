@@ -621,14 +621,16 @@ Status implementasi: `mcdocs/qa-sesi7-tasks.md`; permintaan backend:
   kalimat "keputusan tetap di tangan Anda") konsisten dan teruji. Backend
   menyimpan cache, menandai `meta.stale`, dan menolak jawaban desa lain.
   Tidak ditemukan cacat yang membuat saran salah arah.
-- **Perbaikan yang diambil:** saat HP tidak bisa menjangkau BMKG dan backend
-  dipakai sebagai cadangan, label "Diperbarui" dulu memakai waktu muat HP
-  sehingga cache server berumur sampai 6 jam bisa tampak baru. Kini
-  `weather/forecast` meneruskan `meta.fetched_at` lewat `ServerForecast`, dan
-  `parseBmkgWeather(updatedAt:)` memakai waktu server untuk label.
+- **Perbaikan label basi (dari `main`, commit `2911863`):** saat HP tidak bisa
+  menjangkau BMKG dan backend dipakai sebagai cadangan, `weather/forecast`
+  meneruskan `meta.stale` + `meta.fetched_at` lewat `WeatherForecastResponse`.
+  `WeatherData.stale` ditandai di UI: label menjadi "Data terakhir" dan muncul
+  banner "Data prakiraan terakhir. BMKG sedang tidak terjangkau." Jadi cache
+  server berumur sampai 6 jam tidak lagi tampil sebagai baru. Percobaan awal
+  di branch ini (`ServerForecast`) dibatalkan karena `main` sudah menyediakannya
+  dengan cakupan lebih lengkap (indikator UI + penanganan galat retry).
 - **Batas:** FE + pemakaian `meta` yang sudah ada; kontrak backend tidak
   berubah.
-- **Bukti:** `test/weather_location_test.dart` +1 kasus (label memakai waktu
-  server, bukan waktu muat); seluruh 60 uji cuaca + toast lulus;
-  `flutter analyze` bersih.
-- **Status:** AUDITED + FIXED di kode untuk label basi; belum diuji ulang di HP.
+- **Bukti:** `test/weather_location_test.dart` + `test/v2_cuaca_retry_test.dart`
+  (dari `main`); seluruh rangkaian uji mobile lulus; `flutter analyze` bersih.
+- **Status:** AUDITED; perbaikan label basi mengikuti `main`, belum diuji ulang di HP.
