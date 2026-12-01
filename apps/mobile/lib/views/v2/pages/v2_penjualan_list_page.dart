@@ -285,6 +285,28 @@ class _V2PenjualanListPageState extends State<V2PenjualanListPage> {
     return _load();
   }
 
+  /// Menyegarkan sisa panen tanpa mengganti daftar dengan kerangka pemuatan.
+  ///
+  /// Setelah penjualan dicatat atau diubah, sisa tiap panen di server berubah.
+  /// Daftar memperbarui baris dan ringkasannya sendiri, tetapi pilihan panen
+  /// form berikutnya masih memakai sisa lama sampai layar ini dimuat ulang,
+  /// sehingga sheet "Pilih panen" menampilkan sisa yang basi. Muat ulang senyap
+  /// ini menjaga angka sisa tetap sesuai server tanpa mengedipkan kerangka
+  /// maupun menyembunyikan toast "Penjualan dicatat" (frame 8.14).
+  Future<void> _refreshPanenOptions() async {
+    final store = widget.store;
+    if (store == null) return;
+    try {
+      final snapshot = await store.load();
+      if (!mounted) return;
+      setState(() => _panenOptions = snapshot.panen);
+    } on V2PenjualanStoreException {
+      // Sisa lama tetap dipakai; daftar punya tombol Muat ulang sendiri.
+    } catch (_) {
+      // Galat tak terduga tidak boleh membatalkan penjualan yang sudah dicatat.
+    }
+  }
+
   /// Ada sumber muat ulang nyata (callback atau [V2PenjualanListPage.store]);
   /// galeri tanpa keduanya tidak menampilkan tombol maupun tarik-turun.
   bool get _canRefresh => widget.onRefresh != null || widget.store != null;
@@ -352,6 +374,7 @@ class _V2PenjualanListPageState extends State<V2PenjualanListPage> {
       if (widget.store != null) _ringkasan = _ringkasanFor(_displayItems);
     });
     _showToast('Penjualan dicatat');
+    await _refreshPanenOptions();
   }
 
   /// Baris antrean belum ada di server: ketukannya membuka form 11.9, bukan
@@ -420,6 +443,7 @@ class _V2PenjualanListPageState extends State<V2PenjualanListPage> {
       ];
       if (widget.store != null) _ringkasan = _ringkasanFor(_displayItems);
     });
+    await _refreshPanenOptions();
   }
 
   @override
