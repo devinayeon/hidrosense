@@ -48,6 +48,17 @@ test('migrasi besar dikirim per potongan: tidak ada request di atas 64 KiB', asy
   assert.equal(Number((await db.execute('SELECT COUNT(*) n FROM merek_bahan')).rows[0].n), 3427);
 });
 
+test('0026 mengirim paling banyak 50 baris per INSERT', async () => {
+  // Penyebab 502 bukan hanya ukuran request: satu INSERT 100 baris bersubquery
+  // tetap mematikan upstream Turso walau request dipotong. Batas baris inilah
+  // yang harus dijaga saat data diregenerasi.
+  const up = (await loadMigrations()).find((migration) => migration.id === '0026_ai_stok_rotasi')?.up ?? '';
+  const inserts = up.split('\n').filter((line) => line.startsWith('INSERT INTO merek_'));
+  assert.ok(inserts.length > 0, '0026 memuat INSERT merek');
+  const terbesar = Math.max(...inserts.map((line) => (line.match(/\(\d+, '/g) ?? []).length));
+  assert.ok(terbesar <= 50, `satu INSERT memuat ${terbesar} baris, batas 50`);
+});
+
 test('potongan sangat kecil tetap menghasilkan skema yang sama (trigger BEGIN...END utuh)', async (t) => {
   const biasa = await openDatabase({ url: ':memory:' });
   const kecil = await openDatabase({ url: ':memory:' });
