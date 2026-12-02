@@ -516,8 +516,12 @@ apps/**/graphify-out/
 PROMPT.md
 PLANS.md
 TASKS.md
-# QA working docs (local only, not pushed)
+CLAUDE.md
+AGENTS.md
+# QA & local working docs (local only, not pushed)
 mcdocs/
-
-# Hasil mentah pengambilan registri pestisida (dari area login)
-yeonworks/simpel/
+/hidrosense-plan-docs/
+/outofthebox/
+/yeonworks/
+/qa/
+/docs/
